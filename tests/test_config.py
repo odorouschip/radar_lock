@@ -42,3 +42,11 @@ def test_rejects_bad_seat_zone(tmp_path: Path):
     bad.write_text(text.replace("seat_max_m = 0.90", "seat_max_m = 0.20"))
     with pytest.raises(ValueError, match="seat zone"):
         load_config(bad)
+
+
+def test_rejects_chirps_longer_than_frame(tmp_path: Path):
+    text = DEFAULT_CONFIG_PATH.read_text(encoding="utf-8")
+    bad = tmp_path / "bad.toml"
+    bad.write_text(text.replace("chirps_per_frame = 32", "chirps_per_frame = 128"))
+    with pytest.raises(ValueError, match="chirps do not fit"):
+        load_config(bad)

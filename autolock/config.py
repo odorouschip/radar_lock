@@ -25,6 +25,10 @@ class RadarConfig:
     chirp_repetition_time_s: float
     frame_rate_hz: float
     num_rx: int
+    tx_power_level: int  # SDK-only settings below; the simulator ignores them
+    if_gain_db: int
+    lp_cutoff_hz: int
+    hp_cutoff_hz: int
 
     @property
     def bandwidth_hz(self) -> float:
@@ -161,6 +165,8 @@ def _validate(cfg: Config) -> None:
         raise ValueError("breathing band must lie between 0 and the frame Nyquist rate")
     if not 0 <= p.breathing_rx < r.num_rx:
         raise ValueError("breathing_rx must index an existing receive antenna")
+    if r.chirps_per_frame * r.chirp_repetition_time_s >= r.frame_period_s:
+        raise ValueError("chirps do not fit in one frame period: lower chirps or frame rate")
     if p.breathing_min_window_s > p.breathing_window_s:
         raise ValueError("breathing_min_window_s must not exceed breathing_window_s")
     if any(v <= 0 for v in dataclasses.asdict(t).values()):

@@ -2,17 +2,25 @@
 # Loaded by autolock/config.py. Times are in seconds, distances in metres.
 
 [radar]
-# PLACEHOLDER chirp settings until build step 3, when they are replaced with the
-# Infineon SDK example config for the BGT60TR13C. They already meet the README
-# requirements: range resolution c/2B = 3.75 cm, max range ~2.4 m, 20 frames/s.
+# Infineon BGT60TR13C. Starts from the SDK FMCW examples (presence_detection.py /
+# raw_data.py: 58 GHz start, 1 MHz ADC, 32 chirps, Tx power 31, IF gain 33 dB,
+# 500 kHz low-pass, 80 kHz high-pass), adjusted to meet the README requirements:
+# 128 samples and a 4 GHz sweep give 3.75 cm range bins and 2.4 m max range, and
+# the frame rate is raised to 20/s. Checked against the SDK (3.6.4) on a dummy
+# BGT60TR13C: range resolution 0.0375 m, max range 2.40 m, max speed 2.50 m/s.
+# The SDK samples 3.905 GHz of the sweep, so real bins are ~3.84 cm (2% coarser).
 start_frequency_hz = 58.0e9
-end_frequency_hz = 62.0e9         # bandwidth swept while sampling: 4 GHz
+end_frequency_hz = 62.0e9
 sample_rate_hz = 1.0e6
 samples_per_chirp = 128
 chirps_per_frame = 32
-chirp_repetition_time_s = 0.0005  # sets max / resolvable Doppler speed
+chirp_repetition_time_s = 0.0005  # min allowed for 128 samples at 1 MHz: ~136 us
 frame_rate_hz = 20.0
-num_rx = 3
+num_rx = 3                        # all three receive antennas (rx_mask = 0b111)
+tx_power_level = 31               # 0..31
+if_gain_db = 33                   # allowed: 18 23 28 30 33 35 38 40 43 45 48 50 55 60
+lp_cutoff_hz = 500000             # allowed: 500000
+hp_cutoff_hz = 80000              # allowed: 20000 45000 70000 80000
 
 [processing]
 seat_min_m = 0.30                 # seat zone: range bins treated as "the user"
