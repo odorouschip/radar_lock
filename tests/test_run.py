@@ -132,9 +132,13 @@ class DyingSource:
         self.inner = SimulatedSource("seated", CFG.radar)
         self.n_frames, self.error = n_frames, error
         self.closed = False
+        self._stream = None
 
     def frames(self):
-        for i, f in enumerate(self.inner.frames()):
+        # Like the real radar, a second frames() call continues the same stream.
+        if self._stream is None:
+            self._stream = enumerate(self.inner.frames())
+        for i, f in self._stream:
             if i == self.n_frames:
                 raise self.error
             yield f
@@ -192,7 +196,7 @@ class FakeLiveRadar(DyingSource):
 
 def test_live_main_watchdog_exit_code(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(run_mod, "LiveRadar", FakeLiveRadar)
-    assert run_mod.main(["--log-dir", str(tmp_path)]) == run_mod.EXIT_RADAR
+    assert run_mod.main(["--log-dir", str(tmp_path), "--no-calibrate"]) == run_mod.EXIT_RADAR
     captured = capsys.readouterr()
     assert "live radar (fake" in captured.out and "WOULD LOCK" in captured.out
     assert "radar failed" in captured.err
@@ -206,3 +210,45 @@ def test_live_main_without_radar_explains(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(run_mod, "LiveRadar", NoRadar)
     assert run_mod.main(["--log-dir", str(tmp_path)]) == run_mod.EXIT_RADAR
     assert "No radar found" in capsys.readouterr().err
+
+
+class ArrivingLiveRadar(FakeLiveRadar):
+    """Empty seat, the user walks in and sits (calibration), stays, then the radar dies."""
+
+    def __init__(self, radar, timeout_s, uuid=None):
+        super().__init__(radar, timeout_s, uuid)
+        self.inner = SimulatedSource("arrive", CFG.radar)
+        self.n_frames = 750  # 37.5 s: 30 s of calibration, then 7.5 s of normal running
+
+
+def test_live_main_calibrates_at_startup(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_mod, "LiveRadar", ArrivingLiveRadar)
+    cal_path = tmp_path / "calibration.toml"
+    code = run_mod.main(["--log-dir", str(tmp_path), "--save-calibration", str(cal_path)])
+    out = capsys.readouterr().out
+    assert code == run_mod.EXIT_RADAR  # the fake radar dies at the end
+    assert "Measuring the empty seat" in out and "startup calibration" in out
+    assert cal_path.exists()
+    (log,) = tmp_path.glob("*.csv")
+    rows = list(csv.DictReader(log.open(newline="", encoding="utf-8")))
+    assert rows[1]["event"].startswith("thresholds:")
+    assert not any("->Away" in r["event"] for r in rows)  # seated after calibration: no walk-away lock
+
+
+def test_saved_calibration_is_reused(tmp_path, capsys):
+    from autolock.calibrate import load_calibration
+
+    cal_path = tmp_path / "cal.toml"
+    cal_path.write_text("[thresholds]\nmacro_db = -41.0\nmicro_db = -60.0\n"
+                        "micro_floor_db = -86.0\nbreathing_db = -21.0\n", encoding="utf-8")
+    assert run_mod.main(["--simulate", "walkaway", "--calibration", str(cal_path),
+                         "--log-dir", str(tmp_path)]) == 0
+    assert f"Thresholds: {cal_path}" in capsys.readouterr().out
+    assert load_calibration(cal_path).micro_db == -60.0
+
+
+def test_bad_calibration_file(tmp_path, capsys):
+    bad = tmp_path / "bad.toml"
+    bad.write_text("[thresholds]\nmacro_db = 1\n", encoding="utf-8")
+    assert run_mod.main(["--simulate", "walkaway", "--calibration", str(bad)]) == run_mod.EXIT_USAGE
+    assert "missing keys" in capsys.readouterr().err

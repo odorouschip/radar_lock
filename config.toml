@@ -51,3 +51,14 @@ grace_no_burst_s = 8.0            # Checking -> Away for a slow or quiet exit
 rearm_s = 3.0                     # continuous presence needed to leave Away
 burst_hold_s = 5.0                # a burst only shortens the wait if evidence vanishes within this time
 watchdog_s = 5.0                  # no frames this long while running with --lock -> lock and exit
+
+[calibration]
+# At startup of a live run: prepare_s countdown, empty_s with the seat empty,
+# prepare_s countdown, seated_s with the user seated. Thresholds come from what
+# the radar measured; see autolock/calibrate.py.
+prepare_s = 5.0                   # get into position; also fills the processing windows
+empty_s = 10.0                    # empty-seat segment
+seated_s = 10.0                   # seated segment
+floor_margin_db = 6.0             # micro_floor_db = empty-seat micro-motion (99th percentile) + this
+macro_margin_db = 20.0            # macro_db = largest empty/seated macro-motion (99th percentile) + this
+min_separation_db = 12.0          # seated vs empty micro-motion must differ by this, or calibration fails

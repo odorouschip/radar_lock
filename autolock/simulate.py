@@ -116,6 +116,12 @@ SCENARIOS: dict[str, Scenario] = {
             (Passer(13.0, 1.0), Passer(16.0, 1.5)),
         ),
         Scenario(
+            "arrive",
+            "Seat empty for 15 s, then the user walks in and sits down (startup calibration).",
+            40.0,
+            [(0.0, 3.0), (15.0, 3.0), (17.0, 1.0), (18.5, SEATED_RANGE_M)],
+        ),
+        Scenario(
             "return",
             "User leaves at 15 s, comes back and sits down at about 33 s.",
             50.0,

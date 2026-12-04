@@ -113,11 +113,24 @@ class TimingConfig:
 
 
 @dataclass(frozen=True)
+class CalibrationConfig:
+    """Startup calibration: empty-seat and seated segments -> thresholds."""
+
+    prepare_s: float
+    empty_s: float
+    seated_s: float
+    floor_margin_db: float
+    macro_margin_db: float
+    min_separation_db: float
+
+
+@dataclass(frozen=True)
 class Config:
     radar: RadarConfig
     processing: ProcessingConfig
     thresholds: Thresholds
     timing: TimingConfig
+    calibration: CalibrationConfig
 
 
 _SECTIONS: dict[str, type] = {
@@ -125,10 +138,12 @@ _SECTIONS: dict[str, type] = {
     "processing": ProcessingConfig,
     "thresholds": Thresholds,
     "timing": TimingConfig,
+    "calibration": CalibrationConfig,
 }
 
 
-def _build(cls: type, section: str, values: dict[str, Any]) -> Any:
+def build_section(cls: type, section: str, values: dict[str, Any]) -> Any:
+    """Build one config dataclass from a TOML table, rejecting unknown or missing keys."""
     fields = {f.name: f for f in dataclasses.fields(cls)}
     unknown = set(values) - set(fields)
     missing = set(fields) - set(values)
@@ -151,7 +166,7 @@ def load_config(path: Path | str | None = None) -> Config:
     unknown = set(data) - set(_SECTIONS)
     if unknown:
         raise ValueError(f"unknown config sections: {sorted(unknown)}")
-    parts = {name: _build(cls, name, data.get(name, {})) for name, cls in _SECTIONS.items()}
+    parts = {name: build_section(cls, name, data.get(name, {})) for name, cls in _SECTIONS.items()}
     cfg = Config(**parts)
     _validate(cfg)
     return cfg
@@ -171,3 +186,6 @@ def _validate(cfg: Config) -> None:
         raise ValueError("breathing_min_window_s must not exceed breathing_window_s")
     if any(v <= 0 for v in dataclasses.asdict(t).values()):
         raise ValueError("all [timing] values must be positive")
+    c = cfg.calibration
+    if min(c.empty_s, c.seated_s) <= 0 or c.prepare_s < p.micro_window_s:
+        raise ValueError("calibration segments must be positive and prepare_s >= micro_window_s")

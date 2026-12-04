@@ -21,6 +21,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from autolock.calibrate import (DEFAULT_CALIBRATION_PATH, CalibrationError, calibrate_stream,
+                                format_calibration, load_calibration, save_calibration)
 from autolock.config import DEFAULT_CONFIG_PATH, Config, load_config
 from autolock.keys import HELP as KEYS_HELP
 from autolock.keys import KEY_EVENTS, QUIT_KEY, KeyReader
@@ -34,7 +36,7 @@ from autolock.state_machine import PresenceStateMachine, State, Transition, clas
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LOG_DIR = REPO_ROOT / "logs"
 
-EXIT_OK, EXIT_USAGE, EXIT_RADAR = 0, 2, 3
+EXIT_OK, EXIT_USAGE, EXIT_RADAR, EXIT_CALIBRATION = 0, 2, 3, 4
 
 
 @dataclass
@@ -156,6 +158,13 @@ def build_parser() -> argparse.ArgumentParser:
                         help="play simulated/replayed frames at their real rate instead of max speed")
     parser.add_argument("--seed", type=int, default=0, help="simulator random seed")
     parser.add_argument("--uuid", help="open the radar board with this UUID (default: first found)")
+    calibration = parser.add_mutually_exclusive_group()
+    calibration.add_argument("--calibration", type=Path, metavar="FILE",
+                             help="use thresholds from a saved calibration (e.g. calibration.toml)")
+    calibration.add_argument("--no-calibrate", action="store_true",
+                             help="live run: skip the startup calibration, use config.toml thresholds")
+    parser.add_argument("--save-calibration", type=Path, default=DEFAULT_CALIBRATION_PATH, metavar="FILE",
+                        help="where the startup calibration is saved (default: calibration.toml)")
     parser.add_argument("-v", "--verbose", action="store_true", help="print features once per second")
     return parser
 
@@ -191,18 +200,42 @@ def main(argv: list[str] | None = None) -> int:
         title = (f"live radar ({info['sensor']}, board {info['board_uuid']}, SDK {info['sdk_version']}, "
                  f"range bins {info['range_resolution_m'] * 100:.2f} cm)")
 
-    log_path = default_log_path(args.log_dir)
     print(f"Radar auto-lock: {title}")
+    thresholds_from = "config.toml"
+    if args.calibration:
+        try:
+            cfg = dataclasses.replace(cfg, thresholds=load_calibration(args.calibration))
+        except (OSError, ValueError) as exc:
+            print(f"Cannot read calibration {args.calibration}: {exc}", file=sys.stderr)
+            source.close()
+            return EXIT_USAGE
+        thresholds_from = str(args.calibration)
+    elif live and not args.no_calibrate:
+        print("\nCalibration: the seat must be empty first, then you sit down.")
+        try:
+            cal = calibrate_stream(source.frames(), cfg)
+        except (CalibrationError, RadarError) as exc:
+            source.close()
+            print(f"Calibration failed: {exc}", file=sys.stderr)
+            return EXIT_RADAR if isinstance(exc, RadarError) else EXIT_CALIBRATION
+        print(format_calibration(cal, cfg.thresholds))
+        saved = save_calibration(args.save_calibration, cal, "live radar, startup of autolock.run")
+        cfg = dataclasses.replace(cfg, thresholds=cal.thresholds)
+        thresholds_from = f"startup calibration (saved to {saved}; reuse with --calibration)"
+
+    log_path = default_log_path(args.log_dir)
     print("Mode: REAL LOCK (--lock)" if args.lock
           else "Mode: dry run (prints WOULD LOCK; pass --lock to really lock)")
     if live:
         print(f"Watchdog: locks if no radar frame arrives for {cfg.timing.watchdog_s:.0f} s.")
-        print("Note: thresholds are still the simulator defaults until calibration (build step 5).")
         print(KEYS_HELP + "   (Ctrl+C also stops)")
+    print(f"Thresholds: {thresholds_from}")
     print(f"Log:  {log_path}\n")
 
     with CsvLogger(log_path) as logger:
         logger.log_event(0.0, State.PRESENT.value, f"start:{datetime.now().isoformat(timespec='seconds')}")
+        logger.log_event(0.0, State.PRESENT.value, "thresholds:" + ";".join(
+            f"{k}={v}" for k, v in dataclasses.asdict(cfg.thresholds).items()))
         if live:
             with KeyReader() as keys:
                 summary = run(source, cfg, logger, dry_run=not args.lock, fail_safe=True, keys=keys,
