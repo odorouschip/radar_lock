@@ -1,31 +1,40 @@
 """Entry point: python -m autolock.run
 
-    python -m autolock.run --simulate walkaway   # synthetic data, dry-run
-    python -m autolock.run --simulate walkaway --realtime
-    python -m autolock.run --lock ...            # really lock the computer
+    python -m autolock.run                       # live radar, dry-run
+    python -m autolock.run --lock                # live radar, really locks
+    python -m autolock.run --replay recordings/walkaway_20261203-120000.npz
+    python -m autolock.run --simulate walkaway   # synthetic data, no hardware
 
 Dry-run is the default: on Away it prints WOULD LOCK and logs it. Only --lock
-calls the OS lock command.
+calls the OS lock command. During a live run, press l / r to log that the user
+left / returned (ground truth for the evaluation) and q to quit.
 """
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import sys
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
 from autolock.config import DEFAULT_CONFIG_PATH, Config, load_config
+from autolock.keys import HELP as KEYS_HELP
+from autolock.keys import KEY_EVENTS, QUIT_KEY, KeyReader
 from autolock.lock import lock_screen
 from autolock.logger import CsvLogger, default_log_path
 from autolock.processing import Processor
-from autolock.radar import FrameSource
+from autolock.radar import FrameSource, LiveRadar, RadarError, ReplaySource
 from autolock.simulate import SCENARIOS, SimulatedSource, ground_truth
 from autolock.state_machine import PresenceStateMachine, State, Transition, classify
 
-DEFAULT_LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_LOG_DIR = REPO_ROOT / "logs"
+
+EXIT_OK, EXIT_USAGE, EXIT_RADAR = 0, 2, 3
 
 
 @dataclass
@@ -34,18 +43,35 @@ class RunSummary:
     duration_s: float = 0.0
     transitions: list[Transition] = field(default_factory=list)
     lock_times: list[float] = field(default_factory=list)
+    truth: list[tuple[float, str]] = field(default_factory=list)
+    radar_error: str | None = None  # set when the watchdog fired
 
 
 def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = True,
         ground_truth_events: list[tuple[float, str]] | None = None, realtime: bool = False,
-        verbose: bool = False, out: Callable[[str], None] = print) -> RunSummary:
-    """Run the full pipeline over a frame source until it ends (or Ctrl+C)."""
+        fail_safe: bool = False, keys: KeyReader | None = None, verbose: bool = False,
+        out: Callable[[str], None] = print) -> RunSummary:
+    """Run the full pipeline over a frame source until it ends, q, or Ctrl+C.
+
+    fail_safe: if the source raises RadarError (no frames within the watchdog
+        timeout, or the radar fails), lock (or WOULD LOCK in dry-run) and stop.
+    keys: read l / r / q key presses and log ground truth.
+    """
     processor = Processor(cfg)
     machine: PresenceStateMachine | None = None
     pending_truth = sorted(ground_truth_events or [])
     summary = RunSummary()
     t0 = wall0 = None
+    last_ts, last_wall = 0.0, time.monotonic()
     next_status = 0.0
+
+    def state() -> str:
+        return machine.state.value if machine else State.PRESENT.value
+
+    def mark_truth(t_abs: float, kind: str) -> None:
+        out(f"  t={t_abs - (t0 or 0.0):7.2f} s  [ground truth] user {kind}")
+        logger.log_event(t_abs, state(), f"ground_truth:{kind}")
+        summary.truth.append((t_abs, kind))
 
     try:
         for frame in source.frames():
@@ -57,13 +83,19 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
                 delay = (frame.timestamp - t0) - (time.monotonic() - wall0)
                 if delay > 0:
                     time.sleep(delay)
-
+            last_ts, last_wall = frame.timestamp, time.monotonic()
             t = frame.timestamp - t0
+
             while pending_truth and pending_truth[0][0] <= frame.timestamp:
-                truth_t, kind = pending_truth.pop(0)
-                where = "left" if kind == "left" else "returned to"
-                out(f"  t={truth_t - t0:7.2f} s  [ground truth] user {where} the seat zone")
-                logger.log_event(truth_t, machine.state.value, f"ground_truth:{kind}")
+                mark_truth(*pending_truth.pop(0))
+            if keys is not None:
+                pressed = keys.poll()
+                for key in pressed:
+                    if key in KEY_EVENTS:
+                        mark_truth(frame.timestamp, KEY_EVENTS[key])
+                if QUIT_KEY in pressed:
+                    out("  stopped (q)")
+                    break
 
             features = processor.process(frame)
             evidence, burst = classify(features, cfg.thresholds)
@@ -74,11 +106,8 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
                 event = f"{transition.old.value}->{transition.new.value}"
                 out(f"  t={t:7.2f} s  {transition.old.value} -> {transition.new.value}  ({transition.reason})")
                 if transition.lock:
-                    result = lock_screen(dry_run=dry_run)
                     summary.lock_times.append(frame.timestamp)
-                    event += f";lock:{result.method}:{'ok' if result.ok else 'FAILED'}"
-                    out(f"  t={t:7.2f} s  {result.message}" if result.ok
-                        else f"  t={t:7.2f} s  LOCK FAILED via {result.method}: {result.message}")
+                    event += ";" + _lock(dry_run, t, out)
             logger.log_frame(features, evidence, burst, machine.state.value, event)
 
             if verbose and t >= next_status:
@@ -90,23 +119,43 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
             summary.duration_s = t
     except KeyboardInterrupt:
         out("  stopped (Ctrl+C)")
+    except RadarError as exc:
+        if not fail_safe:
+            raise
+        summary.radar_error = str(exc)
+        t_fail = last_ts + (time.monotonic() - last_wall)
+        rel = t_fail - (t0 or t_fail)
+        out(f"  t={rel:7.2f} s  WATCHDOG: {exc}. Locking as a fail-safe.")
+        logger.log_event(t_fail, state(), f"watchdog:{exc};" + _lock(dry_run, rel, out))
     finally:
         source.close()
     return summary
 
 
+def _lock(dry_run: bool, t: float, out: Callable[[str], None]) -> str:
+    """Send the lock once; return the log entry for it."""
+    result = lock_screen(dry_run=dry_run)
+    out(f"  t={t:7.2f} s  {result.message}" if result.ok
+        else f"  t={t:7.2f} s  LOCK FAILED via {result.method}: {result.message}")
+    return f"lock:{result.method}:{'ok' if result.ok else 'FAILED'}"
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m autolock.run",
                                      description="Lock the computer when the user walks away (radar).")
-    parser.add_argument("--simulate", choices=sorted(SCENARIOS), metavar="SCENARIO",
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--simulate", choices=sorted(SCENARIOS), metavar="SCENARIO",
                         help=f"run on synthetic data: {', '.join(sorted(SCENARIOS))}")
+    source.add_argument("--replay", type=Path, metavar="FILE",
+                        help="run on a recording made by scripts/record.py")
     parser.add_argument("--lock", action="store_true",
                         help="really lock the computer (default: dry-run, prints WOULD LOCK)")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH, help="config file")
     parser.add_argument("--log-dir", type=Path, default=DEFAULT_LOG_DIR, help="where CSV logs go")
     parser.add_argument("--realtime", action="store_true",
-                        help="pace simulated frames at the radar frame rate instead of max speed")
+                        help="play simulated/replayed frames at their real rate instead of max speed")
     parser.add_argument("--seed", type=int, default=0, help="simulator random seed")
+    parser.add_argument("--uuid", help="open the radar board with this UUID (default: first found)")
     parser.add_argument("-v", "--verbose", action="store_true", help="print features once per second")
     return parser
 
@@ -114,39 +163,73 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     cfg = load_config(args.config)
+    truth: list[tuple[float, str]] = []
+    live = False
 
-    if args.simulate is None:
-        print("Live radar input is not implemented yet (build step 3).\n"
-              "Run on synthetic data instead, e.g.:  python -m autolock.run --simulate walkaway",
-              file=sys.stderr)
-        return 2
-
-    scenario = SCENARIOS[args.simulate]
-    source = SimulatedSource(scenario, cfg.radar, seed=args.seed)
-    truth = ground_truth(scenario, cfg.processing.seat_max_m)
+    if args.simulate:
+        scenario = SCENARIOS[args.simulate]
+        source: FrameSource = SimulatedSource(scenario, cfg.radar, seed=args.seed)
+        truth = ground_truth(scenario, cfg.processing.seat_max_m)
+        title = f"simulated scenario '{scenario.name}'. {scenario.description}"
+    elif args.replay:
+        try:
+            source = ReplaySource(args.replay)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"Cannot read recording {args.replay}: {exc}", file=sys.stderr)
+            return EXIT_USAGE
+        cfg = dataclasses.replace(cfg, radar=source.radar)  # process with the settings it was recorded with
+        truth = source.recording.events
+        title = f"replay of {args.replay}"
+    else:
+        source = LiveRadar(cfg.radar, timeout_s=cfg.timing.watchdog_s, uuid=args.uuid)
+        try:
+            info = source.open()
+        except RadarError as exc:
+            print(f"Radar error: {exc}", file=sys.stderr)
+            return EXIT_RADAR
+        live = True
+        title = (f"live radar ({info['sensor']}, board {info['board_uuid']}, SDK {info['sdk_version']}, "
+                 f"range bins {info['range_resolution_m'] * 100:.2f} cm)")
 
     log_path = default_log_path(args.log_dir)
-    print(f"Radar auto-lock: simulated scenario '{scenario.name}'. {scenario.description}")
+    print(f"Radar auto-lock: {title}")
     print("Mode: REAL LOCK (--lock)" if args.lock
           else "Mode: dry run (prints WOULD LOCK; pass --lock to really lock)")
+    if live:
+        print(f"Watchdog: locks if no radar frame arrives for {cfg.timing.watchdog_s:.0f} s.")
+        print("Note: thresholds are still the simulator defaults until calibration (build step 5).")
+        print(KEYS_HELP + "   (Ctrl+C also stops)")
     print(f"Log:  {log_path}\n")
 
     with CsvLogger(log_path) as logger:
-        summary = run(source, cfg, logger, dry_run=not args.lock, ground_truth_events=truth,
-                      realtime=args.realtime, verbose=args.verbose)
+        logger.log_event(0.0, State.PRESENT.value, f"start:{datetime.now().isoformat(timespec='seconds')}")
+        if live:
+            with KeyReader() as keys:
+                summary = run(source, cfg, logger, dry_run=not args.lock, fail_safe=True, keys=keys,
+                              verbose=args.verbose)
+        else:
+            summary = run(source, cfg, logger, dry_run=not args.lock, ground_truth_events=truth,
+                          realtime=args.realtime, verbose=args.verbose)
 
+    _print_summary(summary)
+    if summary.radar_error:
+        print(f"\nStopped: the radar failed ({summary.radar_error}).", file=sys.stderr)
+        return EXIT_RADAR
+    return EXIT_OK
+
+
+def _print_summary(summary: RunSummary) -> None:
     print(f"\nSummary: {summary.frames} frames ({summary.duration_s:.1f} s), "
-          f"{len(summary.lock_times)} lock(s).")
-    left = [t for t, kind in truth if kind == "left"]
+          f"{len(summary.lock_times)} lock(s) from walk-aways.")
+    left = [t for t, kind in summary.truth if kind == "left"]
     for lock_t in summary.lock_times:
         before = [t for t in left if t <= lock_t]
         if before:
-            print(f"  Lock latency: {lock_t - before[-1]:.1f} s after the user left the seat zone.")
+            print(f"  Lock latency: {lock_t - before[-1]:.1f} s after the user left.")
         else:
-            print(f"  Lock at t={lock_t:.1f} s with no departure before it (runs start in Present).")
+            print("  Lock with no 'left' mark before it (runs start in Present).")
     final = summary.transitions[-1].new if summary.transitions else State.PRESENT
     print(f"  Final state: {final.value}")
-    return 0
 
 
 if __name__ == "__main__":

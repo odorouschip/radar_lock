@@ -5,11 +5,13 @@ import functools
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from autolock import lock, run as run_mod
 from autolock.config import load_config
 from autolock.logger import COLUMNS, CsvLogger
+from autolock.radar import FrameTimeout, RadarError, save_recording
 from autolock.simulate import SCENARIOS, SimulatedSource, ground_truth
 from autolock.state_machine import State
 
@@ -98,6 +100,109 @@ def test_main_simulate_prints_would_lock(tmp_path, capsys):
     assert len(list(tmp_path.glob("*.csv"))) == 1
 
 
-def test_main_without_source_explains_and_fails(capsys):
-    assert run_mod.main([]) == 2
-    assert "--simulate" in capsys.readouterr().err
+
+
+# ------------------------------------------------------- replay, live, watchdog
+
+
+def _record_walkaway(path):
+    src = SimulatedSource("walkaway", CFG.radar, seed=0)
+    frames = list(src.frames())
+    truth = ground_truth(SCENARIOS["walkaway"], CFG.processing.seat_max_m)
+    return save_recording(path, np.stack([f.data for f in frames]),
+                          np.array([f.timestamp for f in frames]), CFG.radar, {"sensor": "sim"}, truth)
+
+
+def test_replay_runs_full_pipeline(tmp_path, capsys):
+    rec = _record_walkaway(tmp_path / "walkaway.npz")
+    assert run_mod.main(["--replay", str(rec), "--log-dir", str(tmp_path / "logs")]) == 0
+    out = capsys.readouterr().out
+    assert "WOULD LOCK" in out and "Lock latency" in out
+
+
+def test_replay_of_missing_file_fails_cleanly(tmp_path, capsys):
+    assert run_mod.main(["--replay", str(tmp_path / "nope.npz")]) == run_mod.EXIT_USAGE
+    assert "Cannot read recording" in capsys.readouterr().err
+
+
+class DyingSource:
+    """Yields some seated frames, then the radar goes silent."""
+
+    def __init__(self, n_frames=60, error=FrameTimeout("no radar frame for 5.0 s")):
+        self.inner = SimulatedSource("seated", CFG.radar)
+        self.n_frames, self.error = n_frames, error
+        self.closed = False
+
+    def frames(self):
+        for i, f in enumerate(self.inner.frames()):
+            if i == self.n_frames:
+                raise self.error
+            yield f
+
+    def close(self):
+        self.closed = True
+
+
+def test_watchdog_locks_once_and_stops(tmp_path):
+    lines = []
+    with CsvLogger(tmp_path / "log.csv") as logger:
+        summary = run_mod.run(DyingSource(), CFG, logger, fail_safe=True, out=lines.append)
+    assert summary.radar_error and summary.frames == 60
+    assert any("WATCHDOG" in line for line in lines)
+    assert sum("WOULD LOCK" in line for line in lines) == 1
+    rows = list(csv.DictReader((tmp_path / "log.csv").open(newline="", encoding="utf-8")))
+    assert "watchdog:" in rows[-1]["event"] and "lock:dry-run:ok" in rows[-1]["event"]
+
+
+def test_radar_error_propagates_without_fail_safe(tmp_path):
+    with CsvLogger(tmp_path / "log.csv") as logger, pytest.raises(RadarError):
+        run_mod.run(DyingSource(), CFG, logger, out=lambda _: None)
+
+
+class FakeKeys:
+    def __init__(self, script):
+        self.script = script  # frame index -> keys pressed
+        self.i = 0
+
+    def poll(self):
+        self.i += 1
+        return self.script.get(self.i, [])
+
+
+def test_keys_log_ground_truth_and_quit(tmp_path):
+    keys = FakeKeys({10: ["l"], 20: ["r"], 30: ["q"]})
+    with CsvLogger(tmp_path / "log.csv") as logger:
+        summary = run_mod.run(SimulatedSource("seated", CFG.radar), CFG, logger, keys=keys,
+                              out=lambda _: None)
+    assert [k for _, k in summary.truth] == ["left", "returned"]
+    assert summary.frames == 29
+    events = [r["event"] for r in csv.DictReader((tmp_path / "log.csv").open(newline="", encoding="utf-8"))]
+    assert "ground_truth:left" in events and "ground_truth:returned" in events
+
+
+class FakeLiveRadar(DyingSource):
+    """Stands in for LiveRadar in main(): streams seated frames, then times out."""
+
+    def __init__(self, radar, timeout_s, uuid=None):
+        super().__init__(n_frames=40)
+
+    def open(self):
+        return {"sensor": "fake", "board_uuid": "x", "sdk_version": "0", "range_resolution_m": 0.0375}
+
+
+def test_live_main_watchdog_exit_code(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_mod, "LiveRadar", FakeLiveRadar)
+    assert run_mod.main(["--log-dir", str(tmp_path)]) == run_mod.EXIT_RADAR
+    captured = capsys.readouterr()
+    assert "live radar (fake" in captured.out and "WOULD LOCK" in captured.out
+    assert "radar failed" in captured.err
+
+
+def test_live_main_without_radar_explains(tmp_path, monkeypatch, capsys):
+    class NoRadar(FakeLiveRadar):
+        def open(self):
+            raise RadarError("No radar found. Check that the BGT60TR13C board is plugged in")
+
+    monkeypatch.setattr(run_mod, "LiveRadar", NoRadar)
+    assert run_mod.main(["--log-dir", str(tmp_path)]) == run_mod.EXIT_RADAR
+    assert "No radar found" in capsys.readouterr().err

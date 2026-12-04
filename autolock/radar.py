@@ -33,8 +33,8 @@ RECORDING_VERSION = 1
 class Frame:
     """One radar frame.
 
-    timestamp: seconds; monotonic clock for live data, time since the start of
-        the recording for replayed data, scenario time for simulated data.
+    timestamp: seconds since the source started (radar opened, recording
+        started, or scenario start).
     data: raw ADC samples, shape (num_rx, chirps_per_frame, samples_per_chirp).
     """
 
@@ -106,6 +106,7 @@ class LiveRadar:
         self.device: Any = None
         self.info: dict[str, Any] = {}
         self.fifo_overflows = 0
+        self._t_open = time.monotonic()
 
     def open(self) -> dict[str, Any]:
         """Connect and configure the radar; return what the SDK reports about it."""
@@ -164,6 +165,7 @@ class LiveRadar:
         except sdk.GeneralError as exc:
             self.close()
             raise RadarError(f"The radar rejected the [radar] settings in config.toml: {exc}") from exc
+        self._t_open = time.monotonic()
         return self.info
 
     def frames(self) -> Iterator[Frame]:
@@ -184,7 +186,7 @@ class LiveRadar:
             data = np.asarray(contents[0])
             if data.shape != expected:
                 raise RadarError(f"radar frame shape {data.shape}, expected {expected}")
-            yield Frame(time.monotonic(), data)
+            yield Frame(time.monotonic() - self._t_open, data)
 
     def close(self) -> None:
         if self.device is not None:
