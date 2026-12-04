@@ -9,7 +9,6 @@ __pycache__/
 # Virtual environment
 .venv/
 
-# Run output (sample recordings for tests live in tests/data/)
 
 # OS / editor
 .DS_Store
