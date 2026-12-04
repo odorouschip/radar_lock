@@ -10,8 +10,6 @@ __pycache__/
 .venv/
 
 # Run output (sample recordings for tests live in tests/data/)
-logs/
-recordings/
 
 # OS / editor
 .DS_Store
