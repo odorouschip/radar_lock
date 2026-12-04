@@ -6,7 +6,7 @@ Unattended, unlocked laptops in libraries and offices let anyone nearby read or 
 
 ## How it works
 
-The radar sits on the desk beside the laptop, aimed at the user's chest about 50 cm away, and streams frames over USB to a Python program. Each frame is reduced to two features, computed only inside the **seat zone** (30–80 cm from the radar):
+The radar sits on the desk beside the laptop, aimed at the user's chest (about 0.55–0.8 m away in our setup), and streams frames over USB to a Python program. Each frame is reduced to two features, computed only inside the **seat zone** (30–80 cm from the radar):
 
 - **Macro-motion**: large, fast movement (standing up, walking away) from the Doppler/velocity data.
 - **Presence evidence**: small motion and breathing from the phase of the radar return.
@@ -53,7 +53,7 @@ Chest displacement is recovered from the phase change Δφ at radar wavelength �
 | --- | --- |
 | Radar | Infineon XENSIV BGT60TR13C (60 GHz FMCW, 1 Tx / 3 Rx). Chirps 58–62 GHz (4 GHz), 128 samples at 1 MHz, 32 chirps per frame, 20 frames/s, all 3 Rx: 3.75 cm range bins, 2.4 m max range, ±2.5 m/s |
 | Connection | USB to the laptop |
-| Placement | On the desk beside the laptop, aimed at chest height, ~50 cm from the user |
+| Placement | On the desk beside the laptop, aimed at chest height. The design assumed about 50 cm to the chest; in our setup the seated user is 0.55–0.8 m away, which is why the seat zone ends at 0.8 m. Keep the radar in the same spot after calibrating. |
 
 Radar requirements:
 
@@ -127,10 +127,12 @@ Simulated scenarios (`--simulate`): `empty`, `seated`, `walkaway`, `slow_leave`,
   t=  25.10 s  WOULD LOCK (dry run; pass --lock to really lock)
 ```
 
-On startup the program asks for two calibration recordings, each after a countdown (5 s to leave the seat, 10 s to sit back down and settle):
+On startup the program calibrates itself in about 35 s. Nothing needs to be pressed; follow the prompts:
 
-1. Leave the seat empty for 10 s.
-2. Sit normally in front of the laptop for 10 s.
+1. **0–5 s:** leave the seat and move at least 2 m away.
+2. **5–15 s:** the empty seat is measured. Stay away; nobody else should be near the desk.
+3. **15–25 s:** come back, sit down normally and settle in.
+4. **25–35 s:** you are measured sitting normally. Then the normal run starts with you seated.
 
 The thresholds are set from what the radar measured: micro-motion about two-thirds of the way from empty to seated, a noise floor just above the empty seat, a burst level above typical movement while sitting (so a stand-up always counts), and breathing halfway between empty and seated when both were measured. If seated and empty can't be told apart, calibration stops and asks you to check the aim. The result is saved to `calibration.toml`. Use `--calibration calibration.toml` to reuse it, or `--no-calibrate` to use the `config.toml` thresholds. To calibrate from recordings instead, run `python -m autolock.calibrate --empty <empty_seat.npz> --seated <seated_still.npz>`.
 
@@ -182,6 +184,8 @@ Tests were run with at least three different people. Ground truth came from an o
 
 ## Known limitations
 
-- A person standing directly behind the chair, inside the seat zone, can be mistaken for the user unless the radar supports an angle gate.
-- The chair is assumed to be still once the user has left. A chair that keeps rocking shows up as seat-zone micro-motion, which counts as presence, so the lock waits until the rocking stops.
-- Thresholds are calibrated per user at startup and may need re-tuning for a different desk layout.
+- The system tells the user apart from other people by distance only (no angle gate yet). A person standing directly behind the chair, inside the seat zone, can be mistaken for the user. Someone standing about 1 m behind the chair just after the user leaves can delay the lock; with a 0.9 m seat zone this delayed one test lock to 16 s, which is why the zone ends at 0.8 m.
+- The user must stay roughly where they sat during calibration. Sitting back further than about 0.8 m from the radar (for example with the chair rolled back), or leaning in closer than 0.3 m, moves them out of the seat zone; if that lasts about 11 s, the computer locks while they are still seated. This happened once in testing, with the user sitting back at about 0.9 m.
+- On our setup the breathing check never reaches its threshold, because the strongest reflection in the seat zone is not the chest's breathing motion. Presence therefore relies on seat-zone micro-motion alone. That was enough in every test, including sitting still for a minute.
+- The chair is assumed to be still once the user has left. A chair that keeps rocking shows up as seat-zone micro-motion, which counts as presence, so the lock waits until the rocking stops. A spinning, wheeled office chair was tested and did not delay the lock.
+- Thresholds are calibrated per user and chair at startup, and the seat zone may need re-tuning for a different desk layout.
