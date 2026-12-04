@@ -19,6 +19,7 @@ The radar sits on the desk beside the laptop, about 50 cm from the user's chest.
 | `autolock/radar.py` | The only code that talks to the Infineon SDK |
 | `scripts/check_radar.py` | "Is the radar working?" check |
 | `scripts/record.py` | Records raw radar frames to `recordings\` |
+| `scripts/plot_recording.py` | Draws a recording as a PNG: motion vs range, features, state |
 | `python -m autolock.run` | The main program (live, `--replay <file>`, or `--simulate <scenario>`) |
 
 ## 1. One-time setup
@@ -128,13 +129,21 @@ python -m autolock.run --replay recordings\walkaway_<date-time>.npz -v
 
 This prints the measured features once per second, plus the state changes. Don't worry if it doesn't lock at the right moment yet: the thresholds haven't been tuned for the real radar. Making it lock correctly is the next step, and these recordings are what it's tuned on.
 
+To see a clip as a picture:
+
+```powershell
+python scripts\plot_recording.py recordings\walkaway_<date-time>.npz
+```
+
+This writes a `.png` next to the recording. The top panel shows motion by distance from the radar over time, with the seat zone between the dashed lines. While seated, you should show up as a dark band at about 0.5 m, and passers-by should appear above the zone.
+
 ### Optional: live dry run
 
 ```powershell
 python -m autolock.run -v
 ```
 
-This runs live on the radar, without locking. Press `l` / `r` as above, and `q` or Ctrl+C to stop. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
+This runs live on the radar, without locking. It starts with a guided 30-second calibration: leave the seat empty when it says so, and sit down when it says so. It saves the result to `calibration.toml`; next time, add `--calibration calibration.toml` to skip it. Then press `l` / `r` as above, and `q` or Ctrl+C to stop. If calibration says empty and seated look the same, re-aim the radar at your chest and try again. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
 
 ## 4. Send everything back
 

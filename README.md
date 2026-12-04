@@ -109,6 +109,9 @@ python -m autolock.run --simulate walkaway  # synthetic radar data, no hardware 
 
 python scripts/check_radar.py               # is the radar connected and aimed right?
 python scripts/record.py walkaway           # record raw frames to recordings/
+python scripts/plot_recording.py FILE.npz   # range-time motion map, features and state as a PNG
+python -m autolock.calibrate                # calibrate only, save calibration.toml
+python scripts/analyze_log.py logs          # lock latency and false-lock stats (see Evaluation)
 ```
 
 During a live run or a recording, press `l` when the user leaves, `r` when they return (ground truth for the evaluation) and `q` to quit. If no radar frame arrives for 5 s, the watchdog stops the program, and with `--lock` it locks the computer first.
@@ -124,10 +127,12 @@ Simulated scenarios (`--simulate`): `empty`, `seated`, `walkaway`, `slow_leave`,
   t=  25.10 s  WOULD LOCK (dry run; pass --lock to really lock)
 ```
 
-On startup the program asks for two calibration recordings:
+On startup the program asks for two calibration recordings, each after a 5 s countdown:
 
 1. Leave the seat empty for 10 s.
 2. Sit normally in front of the laptop for 10 s.
+
+The thresholds are set from what the radar measured: micro-motion halfway between empty and seated, a noise floor just above the empty seat, a burst level above anything seen while sitting still, and breathing halfway between empty and seated when both were measured. If seated and empty can't be told apart, calibration stops and asks you to check the aim. The result is saved to `calibration.toml` (git-ignored). Use `--calibration calibration.toml` to reuse it, or `--no-calibrate` to use the `config.toml` thresholds. To calibrate from recordings instead, run `python -m autolock.calibrate --empty <empty_seat.npz> --seated <seated_still.npz>`.
 
 After that it runs continuously and locks the screen when you walk away. Every frame's timestamp, features and state are logged to a CSV file for later analysis.
 
@@ -152,7 +157,7 @@ After that it runs continuously and locks the screen when you walk away. Every f
 | Burst hold | 5 s | A burst only shortens the wait if presence evidence disappears within this time |
 | Watchdog | 5 s | Locks the laptop if no radar frames arrive (fail safe) |
 
-All parameters, including the radar settings and feature thresholds, are set in `config.toml` at the repository root. Use `--config <file>` to run with a different one.
+All parameters, including the radar settings, the feature thresholds and the calibration margins (`[calibration]`), are set in `config.toml` at the repository root. Use `--config <file>` to run with a different one. A calibration only replaces the four `[thresholds]` values.
 
 ## Evaluation
 
@@ -162,7 +167,7 @@ Targets:
 - **False locks**: at most 1 per hour while the user is seated.
 - **Passers-by**: no locks caused by, and no delayed locks from, people walking 1 m or more away.
 
-Tests were run with at least three different people. Ground truth came from an observer pressing a key at the moment the user left or returned.
+Tests were run with at least three different people. Ground truth came from an observer pressing a key at the moment the user left or returned (`l` / `r` during a live run, logged in the CSV). The results below come from `python scripts/analyze_log.py <logs>`, which reports median and maximum lock latency, missed departures, false locks per seated hour and re-arms, and marks each target PASS or FAIL.
 
 | Test | What happens | Trials | Target | Result |
 | --- | --- | --- | --- | --- |
