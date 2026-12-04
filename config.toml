@@ -1,0 +1,44 @@
+# Radar auto-lock configuration. All tunable parameters live here.
+# Loaded by autolock/config.py. Times are in seconds, distances in metres.
+
+[radar]
+# PLACEHOLDER chirp settings until build step 3, when they are replaced with the
+# Infineon SDK example config for the BGT60TR13C. They already meet the README
+# requirements: range resolution c/2B = 3.75 cm, max range ~2.4 m, 20 frames/s.
+start_frequency_hz = 58.0e9
+end_frequency_hz = 62.0e9         # bandwidth swept while sampling: 4 GHz
+sample_rate_hz = 1.0e6
+samples_per_chirp = 128
+chirps_per_frame = 32
+chirp_repetition_time_s = 0.0005  # sets max / resolvable Doppler speed
+frame_rate_hz = 20.0
+num_rx = 3
+
+[processing]
+seat_min_m = 0.30                 # seat zone: range bins treated as "the user"
+seat_max_m = 0.90
+clutter_window_s = 3.0            # static clutter removal: sliding mean window
+macro_min_speed_mps = 0.3         # Doppler energy above this speed = macro-motion
+micro_window_s = 2.0              # variance window for micro-motion
+breathing_window_s = 15.0         # phase history used for the breathing check
+breathing_min_window_s = 8.0      # need at least this much history to report breathing
+breathing_band_low_hz = 0.1       # 6 breaths/min
+breathing_band_high_hz = 0.5      # 30 breaths/min
+breathing_rx = 0                  # receive antenna used for the phase signal
+
+[thresholds]
+# Feature thresholds in dB. Defaults are tuned on the simulator; calibrate.py
+# (build step 5) replaces the radar-dependent ones per user at startup.
+macro_db = -45.0                  # macro-motion energy above this = burst
+micro_db = -75.0                  # micro-motion variance above this = presence
+micro_floor_db = -90.0            # below this the seat zone is at the empty noise floor
+breathing_db = -15.0              # in-band chest displacement power, dB re 1 mm^2
+
+[timing]
+quiet_s = 3.0                     # no evidence this long -> Checking
+quiet_after_burst_s = 1.0         # faster path after a stand-up burst
+grace_after_burst_s = 2.0         # Checking -> Away after a burst
+grace_no_burst_s = 8.0            # Checking -> Away for a slow or quiet exit
+rearm_s = 3.0                     # continuous presence needed to leave Away
+burst_hold_s = 5.0                # a burst only shortens the wait if evidence vanishes within this time
+watchdog_s = 5.0                  # no frames this long while running with --lock -> lock and exit
