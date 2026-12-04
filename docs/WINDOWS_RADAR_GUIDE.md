@@ -1,0 +1,170 @@
+# Radar setup and recordings on the Windows PC
+
+This guide is for the teammate with the Windows PC and the radar. All the code that doesn't need the radar is already written and tested on a Mac. Here is what's left for you:
+
+1. Set up Python on the Windows PC (once, about 10 minutes).
+2. Check that the radar works (1 minute).
+3. Record a set of short clips (about 30 minutes in total).
+4. Send the clips back so the seat zone and thresholds can be tuned on real data.
+
+Please don't use `--lock` yet. The thresholds are still placeholders until they've been tuned on your recordings, so a real lock would just keep locking the PC.
+
+## What the code does, in short
+
+The radar sits on the desk beside the laptop, about 50 cm from the user's chest. Python reads its frames over USB and measures motion and breathing between 30 and 90 cm from the radar (the "seat zone"). When that evidence goes away (the user left), the program locks the computer. Right now it only prints `WOULD LOCK`; real locking needs `--lock`. The full spec is in [README.md](../README.md).
+
+| File | What it is |
+| --- | --- |
+| `config.toml` | All settings: radar chirp settings, seat zone, thresholds, timers |
+| `autolock/radar.py` | The only code that talks to the Infineon SDK |
+| `scripts/check_radar.py` | "Is the radar working?" check |
+| `scripts/record.py` | Records raw radar frames to `recordings\` |
+| `python -m autolock.run` | The main program (live, `--replay <file>`, or `--simulate <scenario>`) |
+
+## 1. One-time setup
+
+You need **64-bit Python 3.11, 3.12 or 3.13**. Check in PowerShell:
+
+```powershell
+py --version
+```
+
+If that fails or shows an older version, install Python from python.org: the "Windows installer (64-bit)". Tick "Add python.exe to PATH" during the install.
+
+Then, in PowerShell, from the repo folder:
+
+```powershell
+git pull
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If PowerShell says running scripts is disabled, run this once and then activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+.venv\Scripts\Activate.ps1
+```
+
+Your prompt now starts with `(.venv)`. **Every time you open a new PowerShell window, `cd` to the repo and run `.venv\Scripts\Activate.ps1` again.** Everything gets installed into the `.venv` folder, not system-wide.
+
+### Install the Infineon Radar SDK (Python wrapper)
+
+The SDK isn't on PyPI. It's a `.whl` file inside the Infineon install folder you uploaded, the one that contains `LauncherService` and `Tools`:
+
+```
+Tools\Radar-Development-Kit\3.6.5\assets\software\radar_sdk\radar_sdk\python_wheels\ifxradarsdk-3.6.4+4b4a6245-py3-none-win_amd64.whl
+```
+
+Install it into the venv, replacing `<Infineon folder>` with the real path:
+
+```powershell
+pip install "<Infineon folder>\Tools\Radar-Development-Kit\3.6.5\assets\software\radar_sdk\radar_sdk\python_wheels\ifxradarsdk-3.6.4+4b4a6245-py3-none-win_amd64.whl"
+```
+
+Make sure you pick the `win_amd64` file. The other `.whl` files in that folder are for Linux and macOS.
+
+### Check the setup (no radar needed)
+
+```powershell
+python -m pytest
+python -m autolock.run --simulate walkaway
+python scripts\check_radar.py --dummy
+```
+
+What to expect:
+
+- **`pytest`:** all tests pass (a few may say "skipped"; that's fine).
+- **The simulation:** prints `WOULD LOCK` about 4–5 s after the simulated user leaves.
+- **`--dummy`:** ends with `OK    The SDK accepts the [radar] settings`.
+
+If any of these fail, stop and send the full output.
+
+## 2. Check the radar
+
+1. Plug the BGT60TR13C board into USB.
+2. **Close Radar Fusion GUI** and anything else that might be using the radar. Only one program can talk to it at a time.
+3. Put the radar on the desk beside the laptop, aimed at chest height, about 50 cm from where you sit.
+4. Sit normally in front of the laptop, then run:
+
+```powershell
+python scripts\check_radar.py
+```
+
+It reads 5 s of frames and should end with `OK    Radar is working.` Check two lines in particular:
+
+- `measured frame rate`: should be about 20 /s.
+- `strongest moving`: should be about 0.4–0.6 m, which is your chest while you breathe. If it shows something else, re-aim the radar at your chest and run the check again.
+
+**Copy the whole output and send it.** It shows how the real radar scales its samples, which we need for the tuning.
+
+## 3. Record the clips
+
+Each recording saves the raw radar data to `recordings\<label>_<date-time>.npz`. While a recording runs, the PowerShell window must have keyboard focus:
+
+| Key | When to press it |
+| --- | --- |
+| `l` | the moment the user gets up out of the chair (user **l**eft) |
+| `r` | the moment the user is sitting again (user **r**eturned) |
+| `q` | stop early (the clip is still saved) |
+
+These key presses are the "ground truth" used to measure how fast the system locks. It's easiest with two people, one sitting and one pressing keys. If you're alone, press `l` right as you stand up and `r` right after you sit down.
+
+For every clip: keep the radar and chair in the same place, keep the area 1–2 m behind the chair clear unless the clip says otherwise, and say in your notes if anything unusual happened.
+
+| # | Command | What to do |
+| --- | --- | --- |
+| 1 | `python scripts\record.py empty_seat --seconds 30` | Nobody in the chair, nobody within about 2 m. Start it and step away. |
+| 2 | `python scripts\record.py seated_still --seconds 60` | Sit normally and stay still: read or watch something. |
+| 3 | `python scripts\record.py seated_active --seconds 60` | Sit and act normally: type, pick up your phone, lean back, stretch once. Don't get up. |
+| 4–6 | `python scripts\record.py walkaway --seconds 40` (3 times) | Sit for about 15 s, then stand up and walk away normally (press `l`). Stay at least 3 m away until it ends. |
+| 7–8 | `python scripts\record.py slow_leave --seconds 45` (2 times) | Sit for about 15 s, then slide out of the chair slowly over about 5 s, no sharp stand-up (press `l` when you're out of the chair). Walk away. |
+| 9 | `python scripts\record.py walkby_seated --seconds 60` | User stays seated the whole time. A second person walks past behind or beside the chair at about 1 m, then 1.5 m, then 2 m from the radar. |
+| 10 | `python scripts\record.py walkby_empty --seconds 40` | User sits for about 10 s, then leaves (press `l`). A few seconds later a second person walks past at about 1 m. |
+| 11 | `python scripts\record.py return --seconds 60` | Sit for about 15 s, leave (`l`), stay away about 20 s, come back and sit down (`r`), stay seated until it ends. |
+
+Each clip is about 1 MB per second. After each one, the script prints the file name and a command to play it back.
+
+### Optional: look at a clip
+
+```powershell
+python -m autolock.run --replay recordings\walkaway_<date-time>.npz -v
+```
+
+This prints the measured features once per second, plus the state changes. Don't worry if it doesn't lock at the right moment yet: the thresholds haven't been tuned for the real radar. Making it lock correctly is the next step, and these recordings are what it's tuned on.
+
+### Optional: live dry run
+
+```powershell
+python -m autolock.run -v
+```
+
+This runs live on the radar, without locking. Press `l` / `r` as above, and `q` or Ctrl+C to stop. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
+
+## 4. Send everything back
+
+`recordings\` and `logs\` are git-ignored on purpose: the files are large. **Don't commit them.** Instead:
+
+1. Zip the `recordings` folder (plus `logs` if you did live runs).
+2. Share the zip through Google Drive, OneDrive or a USB stick.
+3. Send the `check_radar.py` output from step 2.
+4. Add short notes: who sat in the chair, how far the radar was from the chest, and anything odd (for example "clip 5: tripped over the bag" or "fan running").
+
+## Rules for this repo
+
+- Commit messages are one line, in the imperative, under 60 characters (e.g. `Fix seat gate range`). No `Co-Authored-By` or other trailers.
+- Don't commit recordings, logs, `.venv\` or Infineon SDK files.
+- Don't push changes to `config.toml` thresholds without telling the team; tuning happens on the recordings.
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| `No radar found` | Close Radar Fusion GUI. Unplug and replug the board, or try another USB port or cable. If Radar Fusion GUI itself can see the board when Python is closed, the driver is fine. |
+| `ifxradarsdk ... is not a supported wheel on this platform` | Your Python is 32-bit or too old, or you picked a non-`win_amd64` file. Install 64-bit Python 3.11+ and recreate the venv (delete `.venv`, run the setup again). |
+| `The Infineon Radar SDK (ifxradarsdk) is not installed` | The venv isn't active (no `(.venv)` in the prompt), or the SDK step was skipped. |
+| `The radar rejected the [radar] settings` | Send the full output; don't edit `config.toml` by hand. |
+| Frame rate well below 20 /s, or `FIFO overflow` warnings | Close other programs, plug the board directly into the PC (no USB hub), and run again. Send the output if it persists. |
+| Keys `l` / `r` / `q` do nothing | Click on the PowerShell window so it has keyboard focus. |
+| `python` runs the wrong Python | Activate the venv first: `.venv\Scripts\Activate.ps1`. |

@@ -51,7 +51,7 @@ Chest displacement is recovered from the phase change Δφ at radar wavelength �
 
 | Item | Notes |
 | --- | --- |
-| Radar | Infineon XENSIV BGT60TR13C (60 GHz FMCW, 1 Tx / 3 Rx). TODO: start frequency, bandwidth, chirps per frame (build step 3) |
+| Radar | Infineon XENSIV BGT60TR13C (60 GHz FMCW, 1 Tx / 3 Rx). Chirps 58–62 GHz (4 GHz), 128 samples at 1 MHz, 32 chirps per frame, 20 frames/s, all 3 Rx: 3.75 cm range bins, 2.4 m max range, ±2.5 m/s |
 | Connection | USB to the laptop |
 | Placement | On the desk beside the laptop, aimed at chest height, ~50 cm from the user |
 
@@ -89,7 +89,9 @@ pip install -r requirements.txt
 
 If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
-The radar is read with the Python wrapper of Infineon's Radar SDK. It is not on PyPI: install its `.whl` file from Infineon's Radar Development Kit (RDK) with `pip install <path to .whl>`. TODO: exact location of the `.whl` inside the RDK (build step 3).
+The radar is read with the Python wrapper of Infineon's Radar SDK (`ifxradarsdk`, tested with SDK 3.6.4 from RDK 3.6.5). It is not on PyPI: install the `.whl` for your OS from the Infineon install folder, `Tools/Radar-Development-Kit/3.6.5/assets/software/radar_sdk/radar_sdk/python_wheels/` (`...-win_amd64.whl` on Windows, `...-macosx_10_14_universal2.whl` on macOS), with `pip install <path to .whl>`. Only `autolock/radar.py` uses it; everything else, including the tests, runs without it.
+
+Step-by-step Windows setup, radar check and recording instructions: [docs/WINDOWS_RADAR_GUIDE.md](docs/WINDOWS_RADAR_GUIDE.md).
 
 Run the tests (no radar needed):
 
@@ -100,17 +102,23 @@ python -m pytest
 ## Usage
 
 ```bash
-python -m autolock.run                      # live radar, dry-run (build step 3)
+python -m autolock.run                      # live radar, dry-run
 python -m autolock.run --lock               # live radar, really locks the computer
+python -m autolock.run --replay FILE.npz    # a recording made by scripts/record.py
 python -m autolock.run --simulate walkaway  # synthetic radar data, no hardware needed
+
+python scripts/check_radar.py               # is the radar connected and aimed right?
+python scripts/record.py walkaway           # record raw frames to recordings/
 ```
+
+During a live run or a recording, press `l` when the user leaves, `r` when they return (ground truth for the evaluation) and `q` to quit. If no radar frame arrives for 5 s, the watchdog stops the program, and with `--lock` it locks the computer first.
 
 **Dry-run is the default**: when the user leaves, the program prints `WOULD LOCK` and logs it. Only `--lock` calls the operating system's lock command.
 
 Simulated scenarios (`--simulate`): `empty`, `seated`, `walkaway`, `slow_leave`, `walkby`, `walkby_empty`, `return`. Add `--realtime` to play them at the radar frame rate and `-v` to print the features once per second. A simulated walk-away looks like this:
 
 ```text
-  t=  20.68 s  [ground truth] user left the seat zone
+  t=  20.68 s  [ground truth] user left
   t=  23.10 s  Present -> Checking  (burst, then no evidence for 1.0 s)
   t=  25.10 s  Checking -> Away  (no evidence after 2.0 s grace (after burst))
   t=  25.10 s  WOULD LOCK (dry run; pass --lock to really lock)
