@@ -76,7 +76,6 @@ class ProcessingConfig:
 
     seat_min_m: float
     seat_max_m: float
-    clutter_window_s: float
     macro_min_speed_mps: float
     micro_window_s: float
     breathing_window_s: float

@@ -15,7 +15,6 @@ def test_defaults_match_readme():
     assert t.grace_no_burst_s == 8.0
     assert t.rearm_s == 3.0
     assert t.watchdog_s == 5.0
-    assert p.clutter_window_s == 3.0
     assert p.micro_window_s == 2.0
     assert p.breathing_window_s == 15.0
     assert (p.breathing_band_low_hz, p.breathing_band_high_hz) == (0.1, 0.5)
