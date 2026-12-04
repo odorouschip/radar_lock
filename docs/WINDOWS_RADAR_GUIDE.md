@@ -2,12 +2,12 @@
 
 This guide is for the teammate with the Windows PC and the radar. All the code that doesn't need the radar is already written and tested on a Mac. Here is what's left for you:
 
-1. Set up Python on the Windows PC (once, about 10 minutes).
+1. Set up Python on the Windows PC and test the real screen lock (once, about 10 minutes).
 2. Check that the radar works (1 minute).
 3. Record a set of short clips (about 30 minutes in total).
 4. Send the clips back so the seat zone and thresholds can be tuned on real data.
 
-Please don't use `--lock` yet. The thresholds are still placeholders until they've been tuned on your recordings, so a real lock would just keep locking the PC.
+Apart from the one lock test in step 1, please don't use `--lock` yet. The thresholds are still placeholders until they've been tuned on your recordings, so a real lock would just keep locking the PC.
 
 ## What the code does, in short
 
@@ -75,6 +75,21 @@ What to expect:
 - **`--dummy`:** ends with `OK    The SDK accepts the [radar] settings`.
 
 If any of these fail, stop and send the full output.
+
+### Test the real screen lock (no radar needed)
+
+This checks that the program can lock Windows, using the simulated walk-away instead of the radar. **Save your work first: the PC will really lock.**
+
+```powershell
+python -m autolock.run --simulate walkaway --lock --realtime
+```
+
+`--realtime` plays the simulation at normal speed, so nothing happens for about 20 s. Then the simulated user leaves, and at about 25 s:
+
+- The screen locks **once**. Unlock it with your normal password or PIN. The program never unlocks anything itself.
+- Back in PowerShell, the line after `Checking -> Away` ends in `locked`, and the summary says `1 lock(s)`.
+
+If the screen didn't lock, or PowerShell shows `LOCK FAILED`, send the full output.
 
 ## 2. Check the radar
 
