@@ -109,7 +109,7 @@ Work in this order, and get each step working end to end before the next. Update
        python -m autolock.run --replay $f --calibration calibration.toml --log-dir /tmp/eval > /dev/null; done
      python scripts/analyze_log.py /tmp/eval
      ```
-5. `calibrate.py` and live `run.py` **built**. Calibration with the new rules **confirmed** on the real radar (16:58 run: seated and empty 46 dB apart; 3.5 min of active sitting afterwards with no false lock). Remaining: confirm the real `--lock` on Windows (guide step 1; not reported yet). The demo chair has wheels but doesn't spin; calibrate on it before filming.
+5. `calibrate.py` and live `run.py` **built**. Calibration with the new rules **confirmed** on the real radar (16:58 run: seated and empty 46 dB apart; 3.5 min of active sitting afterwards with no false lock). The real `--lock` on Windows is **confirmed** too (guide step 1: the simulated walk-away locked the PC). Remaining: the demo chair has wheels but doesn't spin; calibrate on it before filming.
 6. `scripts/analyze_log.py` **built**. Remaining: run the README evaluation with at least three people and fill in its Results column.
 
 ## Git commits
