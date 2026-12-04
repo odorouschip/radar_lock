@@ -19,5 +19,3 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Per-user calibration written at startup
-calibration.toml
