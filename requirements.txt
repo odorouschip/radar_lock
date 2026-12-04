@@ -1,0 +1,5 @@
+# Runtime + test dependencies. All ship Windows wheels for Python 3.11-3.13.
+# The Infineon Radar SDK wrapper is installed separately from its .whl (see README).
+numpy==2.4.6
+scipy==1.17.1
+pytest==9.2.0

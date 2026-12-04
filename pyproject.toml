@@ -1,0 +1,9 @@
+[project]
+name = "autolock"
+version = "0.1.0"
+description = "Radar-based auto-lock: locks the laptop when the user walks away."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
