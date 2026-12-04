@@ -117,9 +117,12 @@ class CalibrationConfig:
     """Startup calibration: empty-seat and seated segments -> thresholds."""
 
     prepare_s: float
+    seated_prepare_s: float
     empty_s: float
     seated_s: float
     floor_margin_db: float
+    micro_fraction: float
+    macro_percentile: float
     macro_margin_db: float
     min_separation_db: float
 
@@ -187,5 +190,7 @@ def _validate(cfg: Config) -> None:
     if any(v <= 0 for v in dataclasses.asdict(t).values()):
         raise ValueError("all [timing] values must be positive")
     c = cfg.calibration
-    if min(c.empty_s, c.seated_s) <= 0 or c.prepare_s < p.micro_window_s:
-        raise ValueError("calibration segments must be positive and prepare_s >= micro_window_s")
+    if min(c.empty_s, c.seated_s) <= 0 or min(c.prepare_s, c.seated_prepare_s) < p.micro_window_s:
+        raise ValueError("calibration segments must be positive and countdowns >= micro_window_s")
+    if not 0 < c.micro_fraction < 1 or not 50 <= c.macro_percentile <= 100:
+        raise ValueError("micro_fraction must be in (0, 1) and macro_percentile in [50, 100]")

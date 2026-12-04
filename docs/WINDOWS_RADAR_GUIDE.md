@@ -158,21 +158,22 @@ This writes a `.png` next to the recording. The top panel shows motion by distan
 python -m autolock.run -v
 ```
 
-This runs live on the radar, without locking. It starts with a guided 30-second calibration: leave the seat empty when it says so, and sit down when it says so. It saves the result to `calibration.toml`; next time, add `--calibration calibration.toml` to skip it. Then press `l` / `r` as above, and `q` or Ctrl+C to stop. If calibration says empty and seated look the same, re-aim the radar at your chest and try again. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
+This runs live on the radar, without locking. It starts with a guided 35-second calibration: leave the seat empty when it says so, then sit down when it says so (you get 10 s to sit and settle). It saves the result to `calibration.toml`; next time, add `--calibration calibration.toml` to skip it. Then press `l` / `r` as above, and `q` or Ctrl+C to stop. If calibration says empty and seated look the same, re-aim the radar at your chest and try again. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
 
 ## 4. Send everything back
 
-`recordings\` and `logs\` are git-ignored on purpose: the files are large. **Don't commit them.** Instead:
+Recordings, logs and `calibration.toml` are shared through git:
 
-1. Zip the `recordings` folder (plus `logs` if you did live runs).
-2. Share the zip through Google Drive, OneDrive or a USB stick.
-3. Send the `check_radar.py` output from step 2.
-4. Add short notes: who sat in the chair, how far the radar was from the chest, and anything odd (for example "clip 5: tripped over the bag" or "fan running").
+1. Commit the new clips in `recordings\`, any live-run logs in `logs\`, and `calibration.toml`, then push.
+2. Send the `check_radar.py` output from step 2.
+3. Add short notes: who sat in the chair, how far the radar was from the chest, and anything odd (for example "clip 5: tripped over the bag" or "fan running").
+
+Each live run rewrites `calibration.toml`, so `git pull` before a session to avoid conflicts.
 
 ## Rules for this repo
 
 - Commit messages are one line, in the imperative, under 60 characters (e.g. `Fix seat gate range`). No `Co-Authored-By` or other trailers.
-- Don't commit recordings, logs or `.venv\`. The Infineon SDK files stay in `radar_files\`; don't move them.
+- Don't commit `.venv\`. The Infineon SDK files stay in `radar_files\`; don't move them.
 - Don't push changes to `config.toml` thresholds without telling the team; tuning happens on the recordings.
 
 ## Troubleshooting

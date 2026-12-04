@@ -10,7 +10,7 @@ A Python program reads frames from a desk-mounted radar over USB, decides whethe
 
 - **Mac laptop (development).** Most code is written and tested here, without the radar, using the simulator. The Infineon SDK's macOS wheel can be installed in the venv, which allows checking the radar settings on the SDK's dummy device (it cannot stream frames).
 - **Windows 11 PC (radar and demo).** The radar is plugged in here, and this is where recordings, live runs and the real `--lock` happen. Step-by-step instructions for this machine are in [docs/WINDOWS_RADAR_GUIDE.md](docs/WINDOWS_RADAR_GUIDE.md). Keep that guide in sync when commands or steps change.
-- Code moves between the two through GitHub. Recordings and logs do not (they are git-ignored): they are shared as a zip.
+- Code and data move between the two through GitHub: the Windows PC commits its recordings (`recordings/`), live-run logs (`logs/`) and `calibration.toml`, so they can be analysed on the Mac.
 - **Install Python packages only into the project's `.venv`**, never system-wide, on either machine.
 - **No GitHub Actions.** Windows is tested by hand: `python -m pytest` and the guide's steps on the Windows PC.
 
@@ -72,8 +72,9 @@ These are settled. Don't undo them without asking.
 - **`burst_hold_s` (5 s):** a burst only shortens the wait if presence evidence disappears within 5 s of it, so an old posture shift doesn't speed up a later slow exit.
 - **No "breathing required after a burst" rule.** The chair is assumed to be still once the user leaves; a rocking chair would delay the lock (documented in the README's limitations).
 - **Features are in dB**: macro and micro relative to raw sample scale, breathing relative to 1 mm².
-- **Calibration** (in `[calibration]`): micro threshold halfway between empty and seated, noise floor = empty + 6 dB, burst threshold = largest still-sitting macro + 20 dB, breathing halfway when both were measured. It fails if seated and empty are less than 12 dB apart.
-- The simulator's walk-away locks about 4.4 s after the user leaves the seat zone; a slow leave about 13 s.
+- **Seat zone 0.3–0.8 m** (not the README's original 0.9 m): in the first real recordings (2026-12-04) the user sat about 0.55–1.1 m from the radar, and a 0.9 m edge picked up someone standing just behind the chair, so the lock never came. The radar stays where it is for the demo.
+- **Calibration** (in `[calibration]`): micro threshold 65% of the way from empty to seated (above halfway, so a person just outside the zone doesn't count), noise floor = empty + 6 dB, burst threshold = seated 90th-percentile macro + 15 dB (typical, not peak, movement, so a stand-up clears it), breathing halfway when both were measured. 10 s countdown before the seated segment so sitting down isn't measured. It fails if seated and empty are less than 12 dB apart. On the real clips this gives burst about -53 dB (stand-ups peak about -43) and presence about -70 dB.
+- The simulator's walk-away locks about 4.5 s after the user leaves the seat zone; a slow leave about 13 s. The real walk-away clips lock 3–6 s after the `l` mark with these rules.
 
 ## Key rules
 
@@ -81,7 +82,7 @@ These are settled. Don't undo them without asking.
 - **Windows lock:** `ctypes.windll.user32.LockWorkStation()`, checking its return value; `rundll32.exe user32.dll,LockWorkStation` only as a fallback. Linux: `loginctl lock-session`. macOS: `pmset displaysleepnow`.
 - Send the lock command **once** per Away transition. Never retry in a loop.
 - **Watchdog:** `LiveRadar` waits at most `watchdog_s` (5 s) for a frame. If none arrives or the radar fails mid-run, `run.py` locks (or prints WOULD LOCK in dry-run) once and exits with code 3.
-- **Live runs calibrate at startup** (5 s countdown, 10 s empty, 5 s countdown, 10 s seated) and save `calibration.toml`. `--calibration FILE` reuses one; `--no-calibrate` uses the `config.toml` thresholds.
+- **Live runs calibrate at startup** (5 s countdown, 10 s empty, 10 s countdown, 10 s seated) and save `calibration.toml`. `--calibration FILE` reuses one; `--no-calibrate` uses the `config.toml` thresholds.
 - All thresholds and timers come from `config.toml`. No magic numbers in processing or the state machine.
 - The state machine takes timestamps as input, so it is tested with fake time and runs on recordings faster than real time.
 - `--replay <file>` and `--simulate <scenario>` must work with no radar attached. Replays use the radar settings stored in the recording.
@@ -95,7 +96,7 @@ Work in this order, and get each step working end to end before the next. Update
 1. Config, simulator, processing, state machine, with tests. **Done.**
 2. `lock.py` with dry-run, `run.py --simulate`. **Done.**
 3. `radar.py` LiveRadar, `scripts/record.py`, `scripts/check_radar.py`, `--replay`, watchdog, ground-truth keys. **Done on the Mac** (fake SDK and dummy device). First real run is on the Windows PC per the guide.
-4. `scripts/plot_recording.py` **built**. **Next:** tune the seat zone and thresholds on the real recordings (empty seat, seated still/active, walk-aways, slow leaves, walk-bys, return) once they arrive as a zip.
+4. `scripts/plot_recording.py` **built**. **In progress:** two real walk-away clips (2026-12-04) led to the 0.8 m seat zone and the new calibration rules. **Next:** recalibrate on the Windows PC with the new rules, record the remaining clips (empty seat, seated still/active, slow leaves, walk-bys, return) and check them for false locks.
 5. `calibrate.py` and live `run.py` **built**. Remaining: confirm the real `--lock` on Windows (guide step 1) and calibration on the real radar.
 6. `scripts/analyze_log.py` **built**. Remaining: run the README evaluation with at least three people and fill in its Results column.
 
@@ -112,7 +113,7 @@ Work in this order, and get each step working end to end before the next. Update
 
 - numpy and scipy for signal processing, matplotlib for plots. Avoid heavy frameworks.
 - Type hints and short docstrings on public functions.
-- Git-ignored: `recordings/` (large, shared as a zip), `logs/` (per-run output, shared as a zip for the evaluation), `calibration.toml` (per user and machine), `.venv/`, `.claude/`. Small sample recordings for tests may go in `tests/data/`.
+- Committed and shared: `recordings/` (about 15 MB per 40 s clip), `logs/` and `calibration.toml` from the Windows PC. Each live run rewrites `calibration.toml`, so pull before running and commit it when it should be shared. Logs from simulator runs and experiments on the Mac are not committed (write them elsewhere with `--log-dir`). Git-ignored: `.venv/`, `.claude/`.
 - Scripts in `scripts/` are run as `python scripts/<name>.py` and add the repo root to `sys.path` themselves. Tests load them with `importlib` (register the module in `sys.modules` if it uses dataclasses).
 - Charts follow one style (see `scripts/plot_recording.py`): stacked panels on one time axis, never two y-scales; one series color; thresholds and marks labelled directly in gray.
 - Keep README.md in sync with the code (commands, parameters, limitations), and the Windows guide in sync with what the partner has to run.

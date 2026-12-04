@@ -9,12 +9,15 @@ python -m autolock.run --calibration calibration.toml.
 
 How thresholds are set from the two segments (margins in [calibration]):
 - micro_floor_db: empty-seat micro-motion (99th percentile) + floor_margin_db.
-- micro_db: halfway (in dB) between empty (99th pct) and seated (5th pct)
-  micro-motion, and never below the floor. If seated is not at least
-  min_separation_db above empty, calibration fails: the radar cannot tell the
-  two apart (check the aim and the seat zone).
-- macro_db: the largest macro-motion seen in either segment (99th pct) +
-  macro_margin_db, so sitting still never counts as a burst.
+- micro_db: micro_fraction of the way (in dB) from empty (99th pct) to seated
+  (5th pct) micro-motion, and never below the floor. Above halfway, so that a
+  person standing just outside the seat zone does not count as the user. If
+  seated is not at least min_separation_db above empty, calibration fails: the
+  radar cannot tell the two apart (check the aim and the seat zone).
+- macro_db: typical seated macro-motion (macro_percentile) or the empty seat's
+  99th percentile, whichever is larger, + macro_margin_db. Based on typical, not
+  peak, movement so a stand-up always clears it. A rare fidget may cross it;
+  that is harmless, since a burst only shortens the wait once presence is gone.
 - breathing_db: halfway between empty (99th pct) and seated (5th pct) breathing
   power when both were measured and are min_separation_db apart; otherwise the
   config.toml value is kept.
@@ -68,7 +71,7 @@ def calibrate(empty: list[Features], seated: list[Features], cfg: Config) -> Cal
         "empty_micro_db": _pct((f.micro_db for f in empty), 99),
         "seated_micro_db": _pct((f.micro_db for f in seated), 5),
         "empty_macro_db": _pct((f.macro_db for f in empty), 99),
-        "seated_macro_db": _pct((f.macro_db for f in seated), 99),
+        "seated_macro_db": _pct((f.macro_db for f in seated), c.macro_percentile),
         "empty_breathing_db": _pct((f.breathing_db for f in empty), 99),
         "seated_breathing_db": _pct((f.breathing_db for f in seated), 5),
     }
@@ -81,7 +84,7 @@ def calibrate(empty: list[Features], seated: list[Features], cfg: Config) -> Cal
 
     notes = []
     micro_floor = m["empty_micro_db"] + c.floor_margin_db
-    micro = max(0.5 * (m["empty_micro_db"] + m["seated_micro_db"]), micro_floor)
+    micro = max(m["empty_micro_db"] + c.micro_fraction * separation, micro_floor)
     macro = max(m["empty_macro_db"], m["seated_macro_db"]) + c.macro_margin_db
 
     n_empty = sum(not math.isnan(f.breathing_db) for f in empty)
@@ -106,7 +109,7 @@ def calibrate_stream(frames: Iterator[Frame], cfg: Config,
     phases = [
         ("prepare", c.prepare_s, "Leave the seat EMPTY and step at least 2 m away."),
         ("empty", c.empty_s, f"Measuring the empty seat for {c.empty_s:.0f} s..."),
-        ("prepare", c.prepare_s, "Now SIT DOWN normally in front of the laptop."),
+        ("prepare", c.seated_prepare_s, "Now SIT DOWN normally in front of the laptop and settle in."),
         ("seated", c.seated_s, f"Measuring you seated for {c.seated_s:.0f} s. Sit normally..."),
     ]
     ends = np.cumsum([d for _, d, _ in phases])

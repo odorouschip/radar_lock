@@ -55,11 +55,16 @@ watchdog_s = 5.0                  # no frames this long while running with --loc
 
 [calibration]
 # At startup of a live run: prepare_s countdown, empty_s with the seat empty,
-# prepare_s countdown, seated_s with the user seated. Thresholds come from what
-# the radar measured; see autolock/calibrate.py.
-prepare_s = 5.0                   # get into position; also fills the processing windows
+# seated_prepare_s countdown, seated_s with the user seated. Thresholds come from
+# what the radar measured; see autolock/calibrate.py. Values checked against the
+# 2026-12-04 walk-away recordings (seated macro 90th pct -67..-69 dB, stand-up
+# peak -43 dB; seated micro -57..-59 dB, after leaving -78..-83 dB).
+prepare_s = 5.0                   # walk away from the seat; also fills the processing windows
+seated_prepare_s = 10.0           # walk back, sit down and settle, so sitting down is not measured
 empty_s = 10.0                    # empty-seat segment
 seated_s = 10.0                   # seated segment
 floor_margin_db = 6.0             # micro_floor_db = empty-seat micro-motion (99th percentile) + this
-macro_margin_db = 20.0            # macro_db = largest empty/seated macro-motion (99th percentile) + this
+micro_fraction = 0.65             # micro_db sits this far from the empty level towards the seated level
+macro_percentile = 90.0           # "typical" seated macro-motion, ignoring rare big fidgets
+macro_margin_db = 15.0            # macro_db = typical seated (or empty 99th pct) macro-motion + this
 min_separation_db = 12.0          # seated vs empty micro-motion must differ by this, or calibration fails

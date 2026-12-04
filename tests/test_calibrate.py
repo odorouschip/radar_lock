@@ -102,3 +102,17 @@ def test_cli_simulate_writes_file(tmp_path, capsys):
     out = tmp_path / "cal.toml"
     assert cal_mod.main(["--simulate", "--out", str(out)]) == 0
     assert out.exists() and "calibrated" in capsys.readouterr().out
+
+
+def test_micro_threshold_follows_fraction():
+    cal = calibrate(feats(-90.0), feats(-50.0), CFG)
+    assert cal.thresholds.micro_db == pytest.approx(-90.0 + CFG.calibration.micro_fraction * 40.0, abs=0.1)
+
+
+def test_burst_threshold_ignores_rare_big_movements():
+    # Sitting down still in progress for 5% of the seated segment must not lift the
+    # burst threshold above a real stand-up (about -43 dB on the real radar).
+    seated = feats(-55.0, macro=-68.0, n=190) + feats(-55.0, macro=-35.0, n=10)
+    cal = calibrate(feats(-90.0, macro=-76.0), seated, CFG)
+    assert cal.thresholds.macro_db == pytest.approx(-68.0 + CFG.calibration.macro_margin_db, abs=0.1)
+    assert cal.thresholds.macro_db < -43.0

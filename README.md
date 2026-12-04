@@ -127,12 +127,12 @@ Simulated scenarios (`--simulate`): `empty`, `seated`, `walkaway`, `slow_leave`,
   t=  25.10 s  WOULD LOCK (dry run; pass --lock to really lock)
 ```
 
-On startup the program asks for two calibration recordings, each after a 5 s countdown:
+On startup the program asks for two calibration recordings, each after a countdown (5 s to leave the seat, 10 s to sit back down and settle):
 
 1. Leave the seat empty for 10 s.
 2. Sit normally in front of the laptop for 10 s.
 
-The thresholds are set from what the radar measured: micro-motion halfway between empty and seated, a noise floor just above the empty seat, a burst level above anything seen while sitting still, and breathing halfway between empty and seated when both were measured. If seated and empty can't be told apart, calibration stops and asks you to check the aim. The result is saved to `calibration.toml` (git-ignored). Use `--calibration calibration.toml` to reuse it, or `--no-calibrate` to use the `config.toml` thresholds. To calibrate from recordings instead, run `python -m autolock.calibrate --empty <empty_seat.npz> --seated <seated_still.npz>`.
+The thresholds are set from what the radar measured: micro-motion about two-thirds of the way from empty to seated, a noise floor just above the empty seat, a burst level above typical movement while sitting (so a stand-up always counts), and breathing halfway between empty and seated when both were measured. If seated and empty can't be told apart, calibration stops and asks you to check the aim. The result is saved to `calibration.toml`. Use `--calibration calibration.toml` to reuse it, or `--no-calibrate` to use the `config.toml` thresholds. To calibrate from recordings instead, run `python -m autolock.calibrate --empty <empty_seat.npz> --seated <seated_still.npz>`.
 
 After that it runs continuously and locks the screen when you walk away. Every frame's timestamp, features and state are logged to a CSV file for later analysis.
 
