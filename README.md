@@ -35,9 +35,9 @@ The system **never unlocks** the computer. Returning to Present only re-arms it;
 
 1. **Range FFT**: FFT each chirp to get a range profile.
 2. **Seat gate**: keep only range bins from 30 to 90 cm (plus an angle gate if the radar has 2+ receive antennas). Passers-by at 1 m or more are ignored.
-3. **Static clutter removal**: subtract each range bin's mean over a sliding 3 s window, so the chair, desk and walls cancel out and only motion remains.
+3. **Static clutter removal**: subtract each range bin's mean over the sliding 2 s micro-motion window, so the chair, desk and walls cancel out and only motion remains. (A longer, separate clutter window would keep a user who just left inside the mean and delay the lock by about as long as that window.)
 4. **Macro-motion**: Doppler FFT across chirps; energy at speeds above ~0.3 m/s in the seat bins.
-5. **Micro-motion**: variance of the clutter-removed seat-zone signal over the last 2 s.
+5. **Micro-motion**: variance of the clutter-removed seat-zone signal over the last 2 s. Breathing only counts as presence while this is still above the empty-seat noise floor, and a motion burst clears the breathing history, so an old 15 s window cannot keep a departed user "present".
 6. **Breathing check**: unwrap the phase of the strongest seat bin, band-pass to 0.1–0.5 Hz (6–30 breaths/min), and measure in-band power over a 15 s window. Used to confirm a very still user.
 7. **Startup calibration**: 10 s of empty seat (noise floor) and 10 s with the user seated (presence threshold).
 
@@ -51,7 +51,7 @@ Chest displacement is recovered from the phase change Δφ at radar wavelength �
 
 | Item | Notes |
 | --- | --- |
-| Radar | TODO: model, start frequency, bandwidth, chirps per frame |
+| Radar | Infineon XENSIV BGT60TR13C (60 GHz FMCW, 1 Tx / 3 Rx). TODO: start frequency, bandwidth, chirps per frame (build step 3) |
 | Connection | USB to the laptop |
 | Placement | On the desk beside the laptop, aimed at chest height, ~50 cm from the user |
 
@@ -65,18 +65,55 @@ Radar requirements:
 
 ## Installation
 
+Requires Python 3.11 or newer. Use a virtual environment so nothing is installed system-wide.
+
+macOS / Linux:
+
 ```bash
-git clone TODO: repo URL
-cd TODO: repo folder
+git clone https://github.com/odorouschip/radar_lock.git
+cd radar_lock
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-TODO: list any radar SDK or driver that must be installed separately.
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/odorouschip/radar_lock.git
+cd radar_lock
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+The radar is read with the Python wrapper of Infineon's Radar SDK. It is not on PyPI: install its `.whl` file from Infineon's Radar Development Kit (RDK) with `pip install <path to .whl>`. TODO: exact location of the `.whl` inside the RDK (build step 3).
+
+Run the tests (no radar needed):
+
+```bash
+python -m pytest
+```
 
 ## Usage
 
 ```bash
-python TODO_main_script.py
+python -m autolock.run                      # live radar, dry-run (build step 3)
+python -m autolock.run --lock               # live radar, really locks the computer
+python -m autolock.run --simulate walkaway  # synthetic radar data, no hardware needed
+```
+
+**Dry-run is the default**: when the user leaves, the program prints `WOULD LOCK` and logs it. Only `--lock` calls the operating system's lock command.
+
+Simulated scenarios (`--simulate`): `empty`, `seated`, `walkaway`, `slow_leave`, `walkby`, `walkby_empty`, `return`. Add `--realtime` to play them at the radar frame rate and `-v` to print the features once per second. A simulated walk-away looks like this:
+
+```text
+  t=  20.68 s  [ground truth] user left the seat zone
+  t=  23.10 s  Present -> Checking  (burst, then no evidence for 1.0 s)
+  t=  25.10 s  Checking -> Away  (no evidence after 2.0 s grace (after burst))
+  t=  25.10 s  WOULD LOCK (dry run; pass --lock to really lock)
 ```
 
 On startup the program asks for two calibration recordings:
@@ -104,9 +141,10 @@ After that it runs continuously and locks the screen when you walk away. Every f
 | Grace time after a burst | 2 s | Lock delay after a normal walk-away |
 | Grace time, no burst | 8 s | Lock delay for a slow or quiet exit |
 | Re-arm time | 3 s | Presence needed to return to Present |
+| Burst hold | 5 s | A burst only shortens the wait if presence evidence disappears within this time |
 | Watchdog | 5 s | Locks the laptop if no radar frames arrive (fail safe) |
 
-TODO: say where these are set (config file or constants in which script).
+All parameters, including the radar settings and feature thresholds, are set in `config.toml` at the repository root. Use `--config <file>` to run with a different one.
 
 ## Evaluation
 
