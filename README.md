@@ -89,7 +89,7 @@ pip install -r requirements.txt
 
 If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
-The radar is read with the Python wrapper of Infineon's Radar SDK (`ifxradarsdk`, tested with SDK 3.6.4 from RDK 3.6.5). It is not on PyPI: install the `.whl` for your OS from the Infineon install folder, `Tools/Radar-Development-Kit/3.6.5/assets/software/radar_sdk/radar_sdk/python_wheels/` (`...-win_amd64.whl` on Windows, `...-macosx_10_14_universal2.whl` on macOS), with `pip install <path to .whl>`. Only `autolock/radar.py` uses it; everything else, including the tests, runs without it.
+The radar is read with the Python wrapper of Infineon's Radar SDK (`ifxradarsdk`, tested with SDK 3.6.4 from RDK 3.6.5). It is not on PyPI: install the `.whl` for your OS from `radar_files/Tools/Radar-Development-Kit/3.6.5/assets/software/radar_sdk/radar_sdk/python_wheels/` in this repo (`...-win_amd64.whl` on Windows, `...-macosx_10_14_universal2.whl` on macOS), with `pip install <path to .whl>`. Only `autolock/radar.py` uses it; everything else, including the tests, runs without it.
 
 Step-by-step Windows setup, radar check and recording instructions: [docs/WINDOWS_RADAR_GUIDE.md](docs/WINDOWS_RADAR_GUIDE.md).
 

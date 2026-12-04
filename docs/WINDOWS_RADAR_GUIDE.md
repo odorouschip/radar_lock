@@ -51,16 +51,10 @@ Your prompt now starts with `(.venv)`. **Every time you open a new PowerShell wi
 
 ### Install the Infineon Radar SDK (Python wrapper)
 
-The SDK isn't on PyPI. It's a `.whl` file inside the Infineon install folder you uploaded, the one that contains `LauncherService` and `Tools`:
-
-```
-Tools\Radar-Development-Kit\3.6.5\assets\software\radar_sdk\radar_sdk\python_wheels\ifxradarsdk-3.6.4+4b4a6245-py3-none-win_amd64.whl
-```
-
-Install it into the venv, replacing `<Infineon folder>` with the real path:
+The SDK isn't on PyPI, but its `.whl` file is in the repo under `radar_files\`. From the repo folder, with the venv active:
 
 ```powershell
-pip install "<Infineon folder>\Tools\Radar-Development-Kit\3.6.5\assets\software\radar_sdk\radar_sdk\python_wheels\ifxradarsdk-3.6.4+4b4a6245-py3-none-win_amd64.whl"
+pip install "radar_files\Tools\Radar-Development-Kit\3.6.5\assets\software\radar_sdk\radar_sdk\python_wheels\ifxradarsdk-3.6.4+4b4a6245-py3-none-win_amd64.whl"
 ```
 
 Make sure you pick the `win_amd64` file. The other `.whl` files in that folder are for Linux and macOS.
@@ -154,7 +148,7 @@ This runs live on the radar, without locking. Press `l` / `r` as above, and `q` 
 ## Rules for this repo
 
 - Commit messages are one line, in the imperative, under 60 characters (e.g. `Fix seat gate range`). No `Co-Authored-By` or other trailers.
-- Don't commit recordings, logs, `.venv\` or Infineon SDK files.
+- Don't commit recordings, logs or `.venv\`. The Infineon SDK files stay in `radar_files\`; don't move them.
 - Don't push changes to `config.toml` thresholds without telling the team; tuning happens on the recordings.
 
 ## Troubleshooting
