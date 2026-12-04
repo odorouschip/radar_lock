@@ -72,9 +72,10 @@ These are settled. Don't undo them without asking.
 - **`burst_hold_s` (5 s):** a burst only shortens the wait if presence evidence disappears within 5 s of it, so an old posture shift doesn't speed up a later slow exit.
 - **No "breathing required after a burst" rule.** The chair is assumed to be still once the user leaves; a rocking chair would delay the lock (documented in the README's limitations).
 - **Features are in dB**: macro and micro relative to raw sample scale, breathing relative to 1 mm².
-- **Seat zone 0.3–0.8 m** (not the README's original 0.9 m): in the first real recordings (2026-12-04) the user sat about 0.55–1.1 m from the radar, and a 0.9 m edge picked up someone standing just behind the chair, so the lock never came. The radar stays where it is for the demo.
+- **Seat zone 0.3–0.8 m** (not the README's original 0.9 m): in the first real recordings (2026-12-04) the user sat about 0.55–1.1 m from the radar, and a 0.9 m edge picked up someone standing just behind the chair, so the lock never came. The radar stays where it is for the demo. 0.9 m was tested as the fallback: it handles a user sitting back at about 0.9 m, but lets someone standing about 1 m behind the chair delay the lock to 16–18 s. 0.8 m was kept because only one of eleven clips (the user sitting back on the no-wheel chair, `walkaway-tosideOLD`) needed more. Switch to 0.9 m if users keep sitting past 0.8 m.
 - **Calibration** (in `[calibration]`): micro threshold 65% of the way from empty to seated (above halfway, so a person just outside the zone doesn't count), noise floor = empty + 6 dB, burst threshold = seated 90th-percentile macro + 15 dB (typical, not peak, movement, so a stand-up clears it), breathing halfway when both were measured. 10 s countdown before the seated segment so sitting down isn't measured. It fails if seated and empty are less than 12 dB apart. On the real clips this gives burst about -53 dB (stand-ups peak about -43) and presence about -70 dB.
-- The simulator's walk-away locks about 4.5 s after the user leaves the seat zone; a slow leave about 13 s. The real walk-away clips lock 3–6 s after the `l` mark with these rules.
+- The simulator's walk-away locks about 4.5 s after the user leaves the seat zone; a slow leave about 13 s. The real clips lock 3.9–6.1 s after the `l` mark (median 4.6 s) with these rules.
+- On the real radar, breathing never crosses its threshold while seated (about -45 to -60 dB in most clips), so presence rests on micro-motion alone. That has been enough in every clip so far.
 
 ## Key rules
 
@@ -96,8 +97,19 @@ Work in this order, and get each step working end to end before the next. Update
 1. Config, simulator, processing, state machine, with tests. **Done.**
 2. `lock.py` with dry-run, `run.py --simulate`. **Done.**
 3. `radar.py` LiveRadar, `scripts/record.py`, `scripts/check_radar.py`, `--replay`, watchdog, ground-truth keys. **Done on the Mac** (fake SDK and dummy device). First real run is on the Windows PC per the guide.
-4. `scripts/plot_recording.py` **built**. **In progress:** two real walk-away clips (2026-12-04) led to the 0.8 m seat zone and the new calibration rules. **Next:** recalibrate on the Windows PC with the new rules, record the remaining clips (empty seat, seated still/active, slow leaves, walk-bys, return) and check them for false locks.
-5. `calibrate.py` and live `run.py` **built**. Remaining: confirm the real `--lock` on Windows (guide step 1) and calibration on the real radar.
+4. `scripts/plot_recording.py` **built**, and the first tuning pass is **done** (2026-12-04). Settings: seat zone 0.3–0.8 m, calibration from the 16:58 live run in `calibration.toml` (burst -54.2, presence -63.3, floor -87.3 dB). Clips in `recordings/`:
+   - Chair without wheels (17:04–17:16): `empty_seat`, `seated_still`, `seated_active`, `walkaway-outcloseddoor`, `walkaway-outopendoor`, `walkaway-tosideOLD`.
+   - Spinny wheeled chair (17:35–17:55): `walkaway-toside`, `slow_leave`, `walkby_seated`, `walkby_empty`, `return`.
+   - Results: empty seat never counted as present; every seated clip stays Present (seated micro at least about 10 dB above the presence threshold); walk-aways lock 3.9–6.1 s after `l`, median 4.6 s; walk-bys neither lock nor delay the lock; return re-arms 2.7 s after `r`. The door (with a curtain) has no visible effect. Only failure: `walkaway-tosideOLD` (user sat back at about 0.9 m, so a false lock while seated); the re-done `walkaway-toside` passes.
+   - Not yet exercised on real data: the slow-exit path (3 s quiet + 8 s grace). The `slow_leave` clip still triggered a burst.
+   - Close call: in `seated_active`, leaning in closer than 0.3 m to the radar left the zone briefly (Checking for 1.4 s at 10.6 s).
+   - To re-check all clips after a change (on the Mac; empty_seat is left out because runs start in Present, so its expected 11 s lock would count as false):
+     ```bash
+     for f in recordings/*.npz; do case $(basename $f) in empty_seat*) continue;; esac
+       python -m autolock.run --replay $f --calibration calibration.toml --log-dir /tmp/eval > /dev/null; done
+     python scripts/analyze_log.py /tmp/eval
+     ```
+5. `calibrate.py` and live `run.py` **built**. Calibration with the new rules **confirmed** on the real radar (16:58 run: seated and empty 46 dB apart; 3.5 min of active sitting afterwards with no false lock). Remaining: confirm the real `--lock` on Windows (guide step 1; not reported yet). The demo chair has wheels but doesn't spin; calibrate on it before filming.
 6. `scripts/analyze_log.py` **built**. Remaining: run the README evaluation with at least three people and fill in its Results column.
 
 ## Git commits
