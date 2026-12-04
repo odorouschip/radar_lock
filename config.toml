@@ -24,7 +24,8 @@ hp_cutoff_hz = 80000              # allowed: 20000 45000 70000 80000
 
 [processing]
 seat_min_m = 0.30                 # seat zone: range bins treated as "the user"
-seat_max_m = 0.90
+seat_max_m = 0.80                 # 0.90 picked up people/objects just behind the chair in the
+                                  # 2026-12-04 walk-away recordings and delayed the lock
 macro_min_speed_mps = 0.3         # Doppler energy above this speed = macro-motion
 micro_window_s = 2.0              # micro-motion variance window; its mean is the static clutter removed
 breathing_window_s = 15.0         # phase history used for the breathing check

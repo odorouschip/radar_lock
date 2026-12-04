@@ -11,7 +11,7 @@ Apart from the one lock test in step 1, please don't use `--lock` yet. The thres
 
 ## What the code does, in short
 
-The radar sits on the desk beside the laptop, about 50 cm from the user's chest. Python reads its frames over USB and measures motion and breathing between 30 and 90 cm from the radar (the "seat zone"). When that evidence goes away (the user left), the program locks the computer. Right now it only prints `WOULD LOCK`; real locking needs `--lock`. The full spec is in [README.md](../README.md).
+The radar sits on the desk beside the laptop, about 50 cm from the user's chest. Python reads its frames over USB and measures motion and breathing between 30 and 80 cm from the radar (the "seat zone"). When that evidence goes away (the user left), the program locks the computer. Right now it only prints `WOULD LOCK`; real locking needs `--lock`. The full spec is in [README.md](../README.md).
 
 | File | What it is |
 | --- | --- |
@@ -105,7 +105,7 @@ python scripts\check_radar.py
 It reads 5 s of frames and should end with `OK    Radar is working.` Check two lines in particular:
 
 - `measured frame rate`: should be about 20 /s.
-- `strongest moving`: should be about 0.4–0.6 m, which is your chest while you breathe. If it shows something else, re-aim the radar at your chest and run the check again.
+- `strongest moving`: should be inside the seat zone (0.3–0.8 m), which is your chest while you breathe. If it shows something further away, re-aim the radar at your chest, keeping it in the same spot on the desk, and run the check again.
 
 **Copy the whole output and send it.** It shows how the real radar scales its samples, which we need for the tuning.
 

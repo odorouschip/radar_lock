@@ -4,7 +4,7 @@ Context for Claude Code working in this repo, on either team member's machine. R
 
 ## Project in one paragraph
 
-A Python program reads frames from a desk-mounted radar over USB, decides whether the user is still in their seat, and locks the computer when they walk away. Presence is a **state**, not an event: the system locks when presence evidence (micro-motion or breathing in the 30–90 cm seat zone) disappears. A macro-motion burst (standing up) only shortens the grace timer. The system only ever locks; it never unlocks.
+A Python program reads frames from a desk-mounted radar over USB, decides whether the user is still in their seat, and locks the computer when they walk away. Presence is a **state**, not an event: the system locks when presence evidence (micro-motion or breathing in the 30–80 cm seat zone) disappears. A macro-motion burst (standing up) only shortens the grace timer. The system only ever locks; it never unlocks.
 
 ## Team, machines and where things run
 

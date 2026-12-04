@@ -50,7 +50,8 @@ def test_walkaway_latency_from_simulated_run(tmp_path):
     s = stats(simulated_log(tmp_path, "walkaway"))
     assert len(s.latencies) == 1 and 2.0 <= s.latencies[0] <= 5.0
     assert s.false_locks == [] and s.missed == []
-    assert s.seated_s == pytest.approx(20.68, abs=0.1)
+    (t_left, _), = ground_truth(SCENARIOS["walkaway"], CFG.processing.seat_max_m)
+    assert s.seated_s == pytest.approx(t_left, abs=0.1)
 
 
 def test_return_rearms(tmp_path):

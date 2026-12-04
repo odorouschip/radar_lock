@@ -6,7 +6,7 @@ Unattended, unlocked laptops in libraries and offices let anyone nearby read or 
 
 ## How it works
 
-The radar sits on the desk beside the laptop, aimed at the user's chest about 50 cm away, and streams frames over USB to a Python program. Each frame is reduced to two features, computed only inside the **seat zone** (30–90 cm from the radar):
+The radar sits on the desk beside the laptop, aimed at the user's chest about 50 cm away, and streams frames over USB to a Python program. Each frame is reduced to two features, computed only inside the **seat zone** (30–80 cm from the radar):
 
 - **Macro-motion**: large, fast movement (standing up, walking away) from the Doppler/velocity data.
 - **Presence evidence**: small motion and breathing from the phase of the radar return.
@@ -34,7 +34,7 @@ The system **never unlocks** the computer. Returning to Present only re-arms it;
 ### Signal processing pipeline
 
 1. **Range FFT**: FFT each chirp to get a range profile.
-2. **Seat gate**: keep only range bins from 30 to 90 cm (plus an angle gate if the radar has 2+ receive antennas). Passers-by at 1 m or more are ignored.
+2. **Seat gate**: keep only range bins from 30 to 80 cm (plus an angle gate if the radar has 2+ receive antennas). Passers-by at 1 m or more are ignored. (The first real recordings showed that a 90 cm edge picks up people standing just behind the chair.)
 3. **Static clutter removal**: subtract each range bin's mean over the sliding 2 s micro-motion window, so the chair, desk and walls cancel out and only motion remains. (A longer, separate clutter window would keep a user who just left inside the mean and delay the lock by about as long as that window.)
 4. **Macro-motion**: Doppler FFT across chirps; energy at speeds above ~0.3 m/s in the seat bins.
 5. **Micro-motion**: variance of the clutter-removed seat-zone signal over the last 2 s. Breathing only counts as presence while this is still above the empty-seat noise floor, and a motion burst clears the breathing history, so an old 15 s window cannot keep a departed user "present".
@@ -148,7 +148,7 @@ After that it runs continuously and locks the screen when you walk away. Every f
 
 | Parameter | Default | Effect |
 | --- | --- | --- |
-| Seat zone | 30–90 cm | Range bins treated as "the user" |
+| Seat zone | 30–80 cm | Range bins treated as "the user" |
 | Quiet time before Checking | 3 s | How long presence evidence must be missing |
 | Quiet time after a burst | 1 s | Faster path after a stand-up |
 | Grace time after a burst | 2 s | Lock delay after a normal walk-away |
