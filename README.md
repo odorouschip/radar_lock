@@ -183,5 +183,5 @@ Tests were run with at least three different people. Ground truth came from an o
 ## Known limitations
 
 - A person standing directly behind the chair, inside the seat zone, can be mistaken for the user unless the radar supports an angle gate.
-- A chair that keeps rocking after the user leaves can briefly look like presence; the breathing check is required to stay in Present after a motion burst.
+- The chair is assumed to be still once the user has left. A chair that keeps rocking shows up as seat-zone micro-motion, which counts as presence, so the lock waits until the rocking stops.
 - Thresholds are calibrated per user at startup and may need re-tuning for a different desk layout.
