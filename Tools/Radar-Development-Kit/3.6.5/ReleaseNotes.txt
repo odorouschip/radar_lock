@@ -1,0 +1,59 @@
+Radar Development Kit (RDK) 3.6.5 (November 2024)
+===============================
+
+- Downgraded the ifxdaq Python wheel to v4.2.3, in order to fix its encountered installation issue reported in the withdrawn RDK v3.6.4
+
+Radar Development Kit (RDK) 3.6.4 (October 2024)
+===============================
+
+Radar SDK (v3.6.4)
+============
+
+Changes
+=====
+
+- Added following functions to the Matlab wrapper for FMCW 60GHz radar sensors
+  - Save/load register file
+  - Sampling bandwidth
+  - Minimum chirp time
+- Aligned the sensor names with suffix "AIP" to match the sensor type
+- Aligned the RF frequency ranges according to the data sheet values
+  
+Bugfixes
+=====
+
+- Fixed the IF gain issue, where user was not able to select few values from the list
+- Fixed the issue of loading register config for  single chirp MIMO mode case
+- Fixed the raw ADC data corruption, in case user selected very small frame size e.g. one chirp only
+- Corrected the defaults radar settings of Presence app in the JSON for BGT60UTR11AIP sensor
+- Fixed the firmware flashing batch file, to avoid crash on execution
+- Fixed the broken CLI tool, which is used to convert a radar settings JSON file to register values in a C header format
+
+Radar Fusion GUI (v3.6.5)
+================
+
+Note: The recommended firmware version for the Radar Baseboard MCU7 or MCU7 Plus is v2.6.0
+
+Changes
+=====
+
+- Minimum chirp repetition rate slider handles the single chirp case
+- Align sensor names with suffix "AIP"
+
+Bugfixes
+=====
+
+- Fixed the no red zone marker on frame rate slider for high frame rate
+- Fixed the sequential recording attempts failure
+- Fixed the issue to perform small framerate changes
+- Fixed the raw data playback crash issue
+
+Known Issues
+========
+
+- Recording and playback feature not available in expert mode
+- Register import in expert mode sometimes fail
+- GUI is not able to handle scaling of 150% or higher on Laptop screen
+- GUI crashes occasionally with message too many timeouts in BGT60LTR11AIP
+- Missing export register as header file in Dummy device mode
+- GUI help document with out-dated images

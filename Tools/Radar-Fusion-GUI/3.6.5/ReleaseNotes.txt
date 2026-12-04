@@ -1,0 +1,27 @@
+Radar Fusion GUI v3.6.5 (October, 2024)
+============================
+
+Note: The recommended firmware version for the Radar Baseboard MCU7 or MCU7 Plus is v2.6.0
+
+Changes:
+======
+
+- Minimum chirp repetition rate slider handles the single chirp case
+- Align sensor names with suffix "AIP"
+
+Bugfixes:
+======
+
+- Fixed the no red zone marker on frame rate slider for high frame rate
+- Fixed the sequential recording attempts failure
+- Fixed the issue to perform small framerate changes
+- Fixed the raw data playback crash issue
+
+Known Issues:
+========
+
+- Recording and playback feature not available in expert mode
+- GUI is not able to handle scaling of 150% or higher on Laptop screen
+- GUI crashes occasionally with message too many timeouts in BGT60LTR11AIP
+- Missing export register as header file in Dummy device mode
+- GUI help document with out-dated images

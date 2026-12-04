@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link rel="stylesheet" href="assets/css/style.css">
+
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+<title>Quickstart</title>
+</head>
+<body><header class="site-header">
+
+  <div class="wrapper"><div class="site-title">
+    <a href="index.html">
+    <img height="40" src="assets/images/ifx-logo.png">
+    </a>
+    </div><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="releases.html">Releases</a><a class="page-link" href="quickstart.html">Quickstart</a><a class="page-link" href="software.html">Software</a><a class="page-link" href="hardware.html">Hardware</a><a class="page-link" href="documentation.html">Documentation</a></div>
+      </nav></div>
+
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post">
+
+  <header class="post-header">
+    <h1 class="post-title">Quickstart</h1>
+  </header>
+
+  <div class="post-content">
+    <h2 id="setting-up-the-radar-baseboard-mcu7">Setting up the Radar Baseboard MCU7</h2>
+
+<ol>
+  <li>
+    <p>Insert a micro USB cable into the XENSIV™ 60GHz demo board</p>
+
+    <p><img src="assets/images/board_cable.png" alt="Radar Baseboard MCU7 cable" /></p>
+  </li>
+  <li>
+    <p>Insert the USB connector into the USB port of your PC</p>
+
+    <p><img src="assets/images/insert_cable.png" alt="Insert USB cable" /></p>
+  </li>
+  <li>
+    <p>Make sure that the LED on the Radar Baseboard MCU7 is flashing green with a rate of about 1Hz. If the LED is flashing red, make sure that the shield is not mirrored.
+For more information on error codes, please refer to the <a href="https://www.infineon.com/dgdl/Infineon-UG091519_Radar_Baseboard_MCU7-UserManual-v02_70-EN.pdf?fileId=5546d4627550f45401755594a51a4d27">Radar Baseboard MCU7 user guide</a>.</p>
+  </li>
+  <li>
+    <p>Make sure that the firmware on the Radar Baseboard MCU7 is up-to-date. The firmware can be updated using the Radar Fusion GUI.</p>
+  </li>
+</ol>
+
+<h2 id="radar-fusion-gui">Radar Fusion GUI</h2>
+
+<ol>
+  <li>
+    <p>Make sure to select the Radar Fusion GUI when opting for a “Custom Installation” of the Radar Development Kit; otherwise, it will be automatically included with the recommended “Quick Installation” option.</p>
+
+    <p><img src="assets/images/setup_fusiongui.png" alt="Installing Radar Fusion GUI" /></p>
+  </li>
+  <li>
+    <p>Start the Radar Fusion GUI either using the Desktop icon or via the start
+menu.</p>
+
+    <p><img src="assets/images/fusiongui.gif" alt="Radar Fusion GUI" /></p>
+  </li>
+</ol>
+
+<h2 id="radar-sdk">Radar SDK</h2>
+
+<h3 id="supported-platforms">Supported Platforms</h3>
+
+<ul>
+  <li>Windows 10 / 11</li>
+  <li>MacOS 10-14 Universal (Intel and ARM)</li>
+  <li>Ubuntu Linux v22.04</li>
+  <li>Raspberry Linux ARM v7l</li>
+</ul>
+
+<h3 id="c-library">C Library</h3>
+
+<p>You can build the library, the example applications, and the tools using <a href="https://cmake.org/">cmake</a>. Simply create a build directory inside the Radar SDK directory, run cmake, and build the software:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">mkdir </span>build     <span class="c"># create build directory</span>
+<span class="nb">cd </span>build        <span class="c"># change into the directory build</span>
+cmake ..        <span class="c"># run cmake and generate build</span>
+cmake <span class="nt">--build</span> <span class="nb">.</span> <span class="c"># build all targets</span>
+</code></pre></div></div>
+
+<p>For more information about building the Radar SDK from source code see the page
+“Building SDK from source code” in the <a href="software.html#radar-sdk">Radar SDK
+documentation</a>.</p>
+
+<h3 id="python-wrapper">Python Wrapper</h3>
+
+<p>Make sure that you have <a href="https://www.python.org/">Python 3.8</a> or above installed. The Python wheel of the SDK Python wrapper can be found in the directory <code class="language-plaintext highlighter-rouge">python_wheels/</code> for the above mentioned supported platforms.</p>
+
+<p>Install the Python wheel with the correct name from downloaded zip file using pip:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>pip <span class="nb">install </span>ifxradarsdk-3.x.x-py3-none-platformxx.whl
+</code></pre></div></div>
+
+<p>You can import the use Python wrapper to connect to a sensor, and fetch raw data with following code:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># import the Python wrapper
+</span><span class="kn">from</span> <span class="nn">ifxradarsdk</span> <span class="kn">import</span> <span class="n">get_version</span>
+<span class="kn">from</span> <span class="nn">ifxradarsdk.fmcw</span> <span class="kn">import</span> <span class="n">DeviceFmcw</span>
+<span class="kn">from</span> <span class="nn">ifxradarsdk.fmcw.types</span> <span class="kn">import</span> <span class="n">create_dict_from_sequence</span>
+
+<span class="c1"># connect to an FMCW 60GHz radar sensor e.g. BGT60TR13C or BGT60UTR11AIP
+</span><span class="k">with</span> <span class="n">DeviceFmcw</span><span class="p">()</span> <span class="k">as</span> <span class="n">device</span><span class="p">:</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">"Radar SDK Version: "</span> <span class="o">+</span> <span class="n">get_version</span><span class="p">())</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">"UUID of board: "</span> <span class="o">+</span> <span class="n">device</span><span class="p">.</span><span class="n">get_board_uuid</span><span class="p">())</span>
+    <span class="k">print</span><span class="p">(</span><span class="s">"Sensor: "</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">device</span><span class="p">.</span><span class="n">get_sensor_type</span><span class="p">()))</span>
+
+<span class="c1"># A device instance is initialized with the default acquisition
+</span>    <span class="c1"># sequence for its corresponding radar sensor. This sequence can be
+</span>    <span class="c1"># simply fetched, analyzed or modified by the user.
+</span>    <span class="n">sequence</span> <span class="o">=</span> <span class="n">device</span><span class="p">.</span><span class="n">get_acquisition_sequence</span><span class="p">()</span>
+
+<span class="c1"># Fetch a number of frames
+</span>    <span class="k">for</span> <span class="n">frame_number</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+        <span class="n">frame_contents</span> <span class="o">=</span> <span class="n">device</span><span class="p">.</span><span class="n">get_next_frame</span><span class="p">()</span>
+
+        <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frame_contents</span><span class="p">:</span>
+            <span class="n">num_rx</span> <span class="o">=</span> <span class="n">np</span><span class="p">.</span><span class="n">shape</span><span class="p">(</span><span class="n">frame</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+
+            <span class="c1"># Do some processing with the obtained frame.
+</span>            <span class="c1"># In this example we just dump it into the console
+</span>            <span class="k">print</span><span class="p">(</span><span class="s">"Frame "</span> <span class="o">+</span> <span class="nb">format</span><span class="p">(</span><span class="n">frame_number</span><span class="p">)</span> <span class="o">+</span> <span class="s">", num_antennas={}"</span><span class="p">.</span><span class="nb">format</span><span class="p">(</span><span class="n">num_rx</span><span class="p">))</span>
+
+            <span class="k">for</span> <span class="n">iAnt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">num_rx</span><span class="p">):</span>
+                <span class="n">mat</span> <span class="o">=</span> <span class="n">frame</span><span class="p">[</span><span class="n">iAnt</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:]</span>
+                <span class="k">print</span><span class="p">(</span><span class="s">"Antenna"</span><span class="p">,</span> <span class="n">iAnt</span><span class="p">,</span> <span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span> <span class="n">mat</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>For more information about the FMCW Python wrapper refer to the page “Python wrapper usage” in the <a href="software.html#radar-sdk">Radar SDK documentation</a>, and also have a look at the example applications in the directory <code class="language-plaintext highlighter-rouge">apps/py/examples/</code>. Please note that commands slightly differs on platforms other than Windows.</p>
+
+<h3 id="matlab-wrapper">Matlab Wrapper</h3>
+
+<p>The Matlab wrapper is located in the directory <code class="language-plaintext highlighter-rouge">sdk/matlab/RadarSDKMEXWrapper/</code>. Officially, SDK supports Matlab wrappers for Windows platform only. It has not been tested on other platforms e.g. Linux or Mac.</p>
+
+<p>You can connect to a sensor and fetch raw data with following code:</p>
+
+<pre><code class="language-Matlab">Dev = RadarDevice();
+
+for fcount = 1:10
+    frame = Dev.get_next_frame();
+</code></pre>
+
+<p>For more information about the Matlab wrapper refer to the page “Matlab wrapper usage” in the <a href="software.html#radar-sdk">Radar SDK documentation</a>, and also have a look at the example applications in the directory <code class="language-plaintext highlighter-rouge">examples/matlab/</code>.</p>
+
+<h2 id="recording-tool-ifxdaq">Recording Tool (ifxdaq)</h2>
+
+<p>You can easily install <a href="software.html#ifxdaq">ifxdaq</a> using pip. First unzip the <strong>ifxdaq.zip</strong> and open a shell or cmd prompt in the unzipped folder. Simply create a virtual environment, install the SDK Python wrapper, install ifxdaq, and start the recorder.</p>
+
+<p>For instance, on Windows you can install ifxdaq and start ifxrecorder using:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># create virtual environment</span>
+python <span class="nt">-m</span> venv .venv
+
+<span class="c"># activate virtual environment; command differs on platforms other than Windows</span>
+.<span class="se">\.</span>venv<span class="se">\S</span>cripts<span class="se">\A</span>ctivate.ps1
+
+<span class="c"># make sure pip, wheel, and setuptools are installed and up-to-date</span>
+python <span class="nt">-m</span> pip <span class="nb">install</span> <span class="nt">--upgrade</span> pip wheel setuptools
+
+<span class="c"># install Python wrapper from the Radar SDK</span>
+pip <span class="nb">install</span> /path/to/radar_sdk/python_wheels/ifxradarsdk-XXX-win_amd64.whl
+
+<span class="c"># install ifxdaq with the corresponding downloaded wheel</span>
+pip <span class="nb">install </span>ifxdaq-4.x.x-py3-none-any.whl
+
+<span class="c"># start ifxrecorder</span>
+ifxdaq recorder
+</code></pre></div></div>
+
+<p>You can find more information in the <a href="software.html#ifxdaq">documentation of ifxdaq</a>.</p>
+
+<h2 id="common-problems-and-solutions">Common Problems and Solutions</h2>
+
+<ul>
+  <li>
+    <p><strong>Sensor not found</strong></p>
+
+    <p>If you cannot connect to the Radar sensor, check that the board has the latest firmware version. On Linux make sure that your user can access the device files <code class="language-plaintext highlighter-rouge">/dev/ttyACMX</code>. See also the section “Typical Problems and Pitfalls” on the page “Introduction to Radar SDK” in the <a href="software.html#radar-sdk">Radar SDK documentation</a>.</p>
+  </li>
+</ul>
+
+  </div>
+
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <div class="social-links"><p class="social-media-list">
+Part of your life. Part of tomorrow.
+</p>
+
+<ul class="social-media-list"><li><a rel="me" href="https://www.facebook.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Facebook.png" height="60"/></a></li><li><a rel="me" href="https://twitter.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Twitter.png" height="60" /></a></li><li><a rel="me" href="https://www.youtube.com/infineontechnologiesag" target="_blank" title="infineontechnologiesag"><img src="assets/images/INFIN_Icon_Youtube.png" height="60" /></a></li></ul>
+
+<p class="social-media-list">
+&copy; 2024 Infineon Technologies AG. All rights reserved
+</p>
+</div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

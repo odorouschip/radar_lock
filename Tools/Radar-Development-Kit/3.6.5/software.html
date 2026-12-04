@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link rel="stylesheet" href="assets/css/style.css">
+
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+<title>Software</title>
+</head>
+<body><header class="site-header">
+
+  <div class="wrapper"><div class="site-title">
+    <a href="index.html">
+    <img height="40" src="assets/images/ifx-logo.png">
+    </a>
+    </div><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="releases.html">Releases</a><a class="page-link" href="quickstart.html">Quickstart</a><a class="page-link" href="software.html">Software</a><a class="page-link" href="hardware.html">Hardware</a><a class="page-link" href="documentation.html">Documentation</a></div>
+      </nav></div>
+
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post">
+
+  <header class="post-header">
+    <h1 class="post-title">Software</h1>
+  </header>
+
+  <div class="post-content">
+    <h2 id="radar-software-development-kit-sdk">Radar Software Development Kit (SDK)</h2>
+
+<p><a href="assets/software/radar_sdk.zip"><img src="assets/images/download.svg" alt="Download Radar SDK" /></a></p>
+
+<p>The Radar SDK is used to evaluate the following XENSIV™ Radar sensors.</p>
+
+<ul>
+  <li>FMCW Radars
+    <ul>
+      <li>BGT60 UTR11AIP</li>
+      <li>BGT60 TR13C</li>
+      <li>BGT60 ATR24C</li>
+    </ul>
+  </li>
+  <li>Doppler Radars
+    <ul>
+      <li>BGT60 LTR11AIP</li>
+      <li>BGT24 ATR22</li>
+    </ul>
+  </li>
+</ul>
+
+<p>Radar SDK allows users to configure and fetch raw data from above mentioned XENSIV™ radar sensors using C/C++, Python and Matlab programming languages. In addition, it contains sophisticated propriety algorithms to solve target detection and localization use-cases, and some useful tools to e.g. data recording and flash firmware etc.</p>
+
+<p>Following sub-sections provide a brief explanation of each component of the Radar SDK.</p>
+
+<h3 id="radar-sdk-library">Radar SDK Library</h3>
+
+<p>The Radar SDK library is a C/C++ library providing functions to configure radar sensors and fetch raw data. Downloaded package already contains prebuilt libs for Windows, Mac, Linux platforms. In addition, source code for the core features is also part of the download package, from which users can build software for any platform.</p>
+
+<p>The SDK library comes also with advanced proprietary algorithms, such as Presence Detection, Segmentation &amp; Seamless Tracking, and Motion-Angle. 
+Note that the source code for these algorithms is not provided, and they are only supported on officially supported platforms. However, if you need to deploy these algorithms on a different platform, please reach out to us, and we will provide the necessary support to make it possible.</p>
+
+<p>The Radar SDK library is required if you intend to develop applications in C or C++. The Radar SDK library is also a dependency of the Matlab and Python wrappers.</p>
+
+<h3 id="example-applications-in-c">Example Applications in C</h3>
+
+<p>The example applications illustrate the usage of the Radar SDK library and offer command line tools that allow to run algorithms. The following examples are valid for respective sensor under <code class="language-plaintext highlighter-rouge">examples/c/</code> folder.</p>
+
+<ul>
+  <li>BGT60UTR11AIP
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">raw_data</code></li>
+      <li><code class="language-plaintext highlighter-rouge">continuous_wave</code></li>
+      <li><code class="language-plaintext highlighter-rouge">presence_detection</code></li>
+    </ul>
+  </li>
+  <li>BGT60TR13C
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">raw_data</code></li>
+      <li><code class="language-plaintext highlighter-rouge">continuous_wave</code></li>
+      <li><code class="language-plaintext highlighter-rouge">motion_angle</code></li>
+      <li><code class="language-plaintext highlighter-rouge">range_doppler_map</code></li>
+      <li><code class="language-plaintext highlighter-rouge">presence_detection</code></li>
+      <li><code class="language-plaintext highlighter-rouge">segmentation</code></li>
+    </ul>
+  </li>
+  <li>BGT60ATR24C
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">raw_data</code></li>
+      <li><code class="language-plaintext highlighter-rouge">continuous_wave</code></li>
+    </ul>
+  </li>
+  <li>BGT60LTR11AIP
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">raw_data</code></li>
+      <li><code class="language-plaintext highlighter-rouge">advanced_motion_sensing</code></li>
+    </ul>
+  </li>
+  <li>BGT24ATR22
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">raw_data</code></li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="python-wrapper">Python Wrapper</h3>
+
+<p>The <code class="language-plaintext highlighter-rouge">ifxradarsdk</code> Python wrapper allows you from Python to configure radar sensors and fetch the raw ADC data. This wrapper supports all  XENSIV™ radar sensors.</p>
+
+<p>The example scripts under <code class="language-plaintext highlighter-rouge">examples/py/</code> folder illustrate how to use the <code class="language-plaintext highlighter-rouge">ifxradarsdk</code> Python wrapper with following examples.</p>
+
+<ul>
+  <li>FMCW (BGT60UTR11AIP, BGT60TR13C, BGT60ATR24C)
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">raw_data</code></li>
+      <li><code class="language-plaintext highlighter-rouge">range_doppler_map</code></li>
+      <li><code class="language-plaintext highlighter-rouge">distance_fft</code></li>
+      <li><code class="language-plaintext highlighter-rouge">static_distance</code> and <code class="language-plaintext highlighter-rouge">static_distance_gui</code></li>
+      <li><code class="language-plaintext highlighter-rouge">presence_detection</code></li>
+    </ul>
+  </li>
+  <li>Doppler (BGT24ATR22)
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">raw_data</code></li>
+      <li><code class="language-plaintext highlighter-rouge">raw_data_plotter</code></li>
+    </ul>
+  </li>
+</ul>
+
+<p>These examples demonstrate how to use the <code class="language-plaintext highlighter-rouge">ifxradarsdk</code> Python wrapper to configure radar sensors and fetch raw ADC data, as well as illustrate basic radar algorithms.</p>
+
+<h3 id="matlab-wrapper">Matlab Wrapper</h3>
+
+<p>The Matlab Wrapper allows you from Matlab to configure XENSIV™ FMCW and Doppler Radars and fetch the time-domain raw ADC signal.</p>
+
+<p>The example script, under <code class="language-plaintext highlighter-rouge">examples/matlab/</code> folder, implements a following algorithms.</p>
+
+<ul>
+  <li>BGT60UTR11AIP
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">presence_detection</code></li>
+    </ul>
+  </li>
+  <li>BGT60TR13C
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">presence_detection</code></li>
+    </ul>
+  </li>
+  <li>BGT60ATR24C
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">presence_detection</code></li>
+    </ul>
+  </li>
+  <li>BGT24ATR22
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">bfsk_distance</code></li>
+      <li><code class="language-plaintext highlighter-rouge">continuous_wave</code></li>
+      <li><code class="language-plaintext highlighter-rouge">distance_angle</code></li>
+      <li><code class="language-plaintext highlighter-rouge">dynamic_presence</code></li>
+      <li><code class="language-plaintext highlighter-rouge">micro_motion</code></li>
+      <li><code class="language-plaintext highlighter-rouge">sto_algo_v3</code></li>
+      <li><code class="language-plaintext highlighter-rouge">sto_demo</code></li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="documentation">Documentation</h3>
+
+<p>The documentation of the Radar SDK contains, among others, usage information about the Radar SDK Library, the <code class="language-plaintext highlighter-rouge">ifxradarsdk</code> Python wrappers, the Matlab wrapper, instructions on how to build the Radar SDK from source code, the specification of the JSON configuration schema, and guidelines how to choose the right sensor configuration.</p>
+
+<p>The Radar SDK is officially supported and tested on the following platforms.</p>
+
+<ul>
+  <li>Windows 10, x86-64</li>
+  <li>Windows 11, x86-64</li>
+  <li>Ubuntu 22.04, x86-64</li>
+  <li>Raspbian Buster, armhf (Raspberry Pi Model B or later)</li>
+</ul>
+
+<p>Other platforms (especially on Linux) typically work as well. For these platforms you need to build the Radar SDK yourself. You can find instructions how to build the Radar SDK as part of the Radar SDK documentation.</p>
+
+<h2 id="radar-fusion-gui">Radar Fusion GUI</h2>
+
+<p><img src="assets/images/fusiongui.gif" alt="Radar Fusion GUI" class="img-responsive" /></p>
+
+<p><strong>Note: The Radar Fusion GUI is included in the RDK installer. Please ensure that the corresponding checkbox is selected during the installation process. If you miss this step, the GUI can also be downloaded separately from the <a href="https://softwaretools.infineon.com/tools/com.ifx.tb.tool.radarfusiongui">Infineon Developer Center</a></strong></p>
+
+<p>The Radar Fusion GUI provides a graphical user interface to configure and visualize data from Infineon XENSIV™ 60GHz FMCW &amp; Doppler Radar sensors.</p>
+
+<h3 id="features">Features</h3>
+
+<ul>
+  <li>Three user modes for FMCW sensors
+    <ul>
+      <li>Standard mode
+        <ul>
+          <li>Simple use case based sensor configuration</li>
+          <li>Single chirp configuration</li>
+        </ul>
+      </li>
+      <li>Expert mode
+        <ul>
+          <li>Advanced multiple chirp configurations</li>
+          <li>More precise control of sensor settings</li>
+        </ul>
+      </li>
+      <li>Continuous Wave (CW) mode
+        <ul>
+          <li>For characterization of Sensor</li>
+          <li>Standard FCC regulation compliance testing</li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li>SDK applications support
+    <ul>
+      <li>Raw Data only</li>
+      <li>Presence Detection</li>
+      <li>Range and Angle measurement</li>
+      <li>Segmentation and Seamless Tracking etc.</li>
+    </ul>
+  </li>
+  <li>Standard visualizations for raw and processed data from SDK
+    <ul>
+      <li>ADC raw data</li>
+      <li>Frequency spectrum</li>
+      <li>Range doppler map</li>
+      <li>Doppler spectrogram</li>
+      <li>Difference deviation plot</li>
+      <li>Timing model and waveform view</li>
+      <li>Presence detection plot</li>
+      <li>Polar plot for range and angle view</li>
+    </ul>
+  </li>
+  <li>Save and load sensor configurations as
+    <ul>
+      <li>High-level configurations as JSON file</li>
+      <li>Sensor registers in .txt file</li>
+    </ul>
+  </li>
+  <li>Recording and playback of ADC raw data
+    <ul>
+      <li>Standard mode only</li>
+    </ul>
+  </li>
+  <li>Log single frame of raw ADC data in a CSV file</li>
+  <li>Firmware auto-update and manual flashing option</li>
+  <li>User help document for GUI usage</li>
+</ul>
+
+<p>To launch the Radar Fusion GUI, use the Desktop icon or find it in the Start Menu if you installed it with the RDK installer.</p>
+
+<h2 id="recording-tool-ifxdaq">Recording Tool (ifxdaq)</h2>
+
+<p><a href="assets/software/ifxdaq.zip"><img src="assets/images/download.svg" alt="Download ifxdaq" /></a></p>
+
+<p><img src="assets/images/ifxdaq.png" alt="ifxdaq" class="img-responsive" /></p>
+
+<p>Infineon Data Acquisition (<code class="language-plaintext highlighter-rouge">ifxdaq</code>) tool simplifies the recording of high-quality sensor data sets (with a current focus on XENSIV™ 60GHz FMCW radar sensors). It allows to simultaneously record sensor and camera data, where the camera data is used to automatically generate labels for the sensor data as a ground truth. The labeled data can be used to validate the performance of radar-based applications or to train AI/ML algorithms.</p>
+
+<p>The <a href="https://www.intelrealsense.com/depth-camera-d455/">Intel RealSense D455</a> is required as a camera if the user wants to record ground truth, otherwise only radar data can also be recorded if a camera is not available. Recorded data is placed in a folder, where radar data is saved in <code class="language-plaintext highlighter-rouge">.npy</code> format, which is a standard binary file format in NumPy. Radar configurations and metadata are stored in JSON format. More details about installation of the ifxdaq tool can be found within the help document in this .zip file.</p>
+
+<h2 id="command-line-tools">Command-line Tools</h2>
+
+<p><a href="assets/software/tools.zip"><img src="assets/images/download.svg" alt="Download CLI tools" /></a></p>
+
+<p>Following command-line tools (pre-built for Windows x64 platform) are available.</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">flashtool_rbb7</code>: Updates the firmware of the Radar Baseboard MCU7 Series. The firmware is available both in source code and as precompiled binaries, which can be flashed to the board. Updating firmware can also be done through the <code class="language-plaintext highlighter-rouge">UpdateFirmware.bat</code> command-line tool, included in the provided .zip file as a secondary option.</li>
+  <li><code class="language-plaintext highlighter-rouge">bgt60-configurator-cli</code>: Converts a radar sensor configuration in JSON format to a register list that can be used with the <a href="&quot;https://github.com/Infineon/sensor-xensiv-bgt60trxx&quot;">XENSIV™ BGT60TRxx Driver</a> in embedded projects.</li>
+</ul>
+
+  </div>
+
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <div class="social-links"><p class="social-media-list">
+Part of your life. Part of tomorrow.
+</p>
+
+<ul class="social-media-list"><li><a rel="me" href="https://www.facebook.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Facebook.png" height="60"/></a></li><li><a rel="me" href="https://twitter.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Twitter.png" height="60" /></a></li><li><a rel="me" href="https://www.youtube.com/infineontechnologiesag" target="_blank" title="infineontechnologiesag"><img src="assets/images/INFIN_Icon_Youtube.png" height="60" /></a></li></ul>
+
+<p class="social-media-list">
+&copy; 2024 Infineon Technologies AG. All rights reserved
+</p>
+</div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

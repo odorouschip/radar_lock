@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link rel="stylesheet" href="assets/css/style.css">
+
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+<title>Radar Development Kit v3.4.0</title>
+</head>
+<body><header class="site-header">
+
+  <div class="wrapper"><div class="site-title">
+    <a href="index.html">
+    <img height="40" src="assets/images/ifx-logo.png">
+    </a>
+    </div><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="releases.html">Releases</a><a class="page-link" href="quickstart.html">Quickstart</a><a class="page-link" href="software.html">Software</a><a class="page-link" href="hardware.html">Hardware</a><a class="page-link" href="documentation.html">Documentation</a></div>
+      </nav></div>
+
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Radar Development Kit v3.4.0</h1>
+    <p class="post-meta"><time class="dt-published" datetime="2023-04-20T13:00:00+02:00" itemprop="datePublished">
+        Apr 20, 2023
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <p>The Radar Development Kit v3.4.0 is a minor update on top of v3.3.1 released in November 2022, impacting only BGT60 LTR11AIP sensor.</p>
+
+<h2 id="changes">Changes</h2>
+
+<ul>
+  <li>Bugfix to disable internal detector within interference mitigation algorithm for BGT60 LTR11AIP</li>
+  <li>Radar Baseboard MCU7 firmware added support for newly designed v3.1 of RF EBG shield for BGT60 LTR11AIP</li>
+  <li>Few app notes are updated and placed links to IFX webpage within RDK package</li>
+</ul>
+
+<h2 id="general-release-information">General Release Information</h2>
+
+<table>
+    <tr>
+        <td>Product Name</td>
+        <td>Infineon Radar Development Kit</td>
+    </tr>
+    <tr>
+        <td>Release Version</td>
+        <td>v3.4.0</td>
+    </tr>
+    <tr>
+        <td>Type of Release</td>
+        <td>Engineering Release</td>
+    </tr>
+    <tr>
+        <td>Owner</td>
+        <td>Infineon Technologies AG</td>
+    </tr>
+    <tr>
+        <td>Mode of Release</td>
+        <td><a href="https://softwaretools.infineon.com/tools/com.ifx.tb.tool.ifxradarsdk">Infineon Development Center</a></td>
+    </tr>
+    <tr>
+        <td>Date of Release</td>
+        <td>20th of April 2023</td>
+    </tr>
+    <tr>
+        <td>Previous Version</td>
+        <td>v3.3.1</td>
+    </tr>
+    <tr>
+        <td>Supported Sensors</td>
+        <td>
+            <ul>
+                <li>60GHz FMCW Radar Sensors (BGT60&thinsp;TR13C, BGT60&thinsp;ATR24C)</li>
+                <li>60GHz Doppler Radar Sensors (BGT60&thinsp;LTR11AIP)</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>Supported Platforms</td>
+        <td>
+            <ul>
+                <li>Windows 10 (x86-64)</li>
+                <li>Windows 11 (x86-64)</li>
+                <li>Linux (Ubuntu 20.04, x86-64)</li>
+                <li>Raspberry Pi (Debian Raspbian, Raspberry Pi model 2 or later, 32bit)</li>
+            </ul>
+        </td>
+    </tr>
+</table>
+
+<h2 id="list-of-known-issues">List of Known Issues</h2>
+
+<h3 id="firmware">Firmware</h3>
+<table>
+    <tr>
+        <td>Module</td>
+        <td>Type</td>
+        <td>Description</td>
+        <td>Workaround</td>
+    </tr>
+    <tr>
+        <td>Radar Baseboard MCU7 Firmware</td>
+        <td>Limitation</td>
+        <td>While there are two connectors on the Radar Baseboard MCU7, the
+        current firmware supports having only one of the two populated with a
+        radar shield. The other side must be empty. The user can decide on
+        which side to mount the sensor.</td>
+        <td>None</td>
+    </tr>
+    <tr>
+        <td>SoM Board Firmware</td>
+        <td>Limitation</td>
+        <td>The SoM board (system on module board) only supports full speed USB
+        with 12 Mbit/s. If the radar configuration has a data rate close to
+        12 Mbit/s or higher, it is not possible to transfer the raw data to the
+        host. In such a case after 10 seconds a timeout will occur when using
+        the Radar SDK. The Fusion GUI currently does not display an error
+        message.</td>
+        <td>Avoid configuration with data rates close to or higher than 12 Mbit/s</td>
+    </tr>
+</table>
+
+<h3 id="radar-sdk">Radar SDK</h3>
+<table>
+    <tr>
+        <td>Module</td>
+        <td>Type</td>
+        <td>Description</td>
+        <td>Workaround</td>
+    </tr>
+    <tr>
+        <td>Avian Device Control (ifxAvian)</td>
+        <td>Bug</td>
+        <td>Sporadically reading the temperature using `ifx_avian_get_temperature` while fetching raw data results in an error.</td>
+        <td>Repeat reading the temperature</td>
+    </tr>
+    <tr>
+        <td>SoM Board Firmware</td>
+        <td>Limitation</td>
+        <td>If a SoM board is connected to the PC which runs a different
+        firmware than the one provided here, other Radar boards (like Radar
+        Baseboard MCU7) might not be found.</td>
+        <td>Unplug the SoM board (if it runs on a different firmware)</td>
+    </tr>
+    <tr>
+        <td>Presence App</td>
+        <td>Limitation</td>
+        <td>The micro-movement detection only works reliable for up to 3m. Above
+        3m slightly bigger movements are required, such as small hand
+        movements. Below 3m just sitting still whilst breathing suffices for
+        detection.</td>
+        <td>None</td>
+    </tr>
+    <tr>
+        <td>Segmentation</td>
+        <td>Limitation</td>
+        <td>The limitations of the segmentation algorithm are documented as
+        part of the Radar SDK documentation under Modules &#129058; RadarSegmentation
+        &#129058; Segmentation and Seamless Tracking.</td>
+        <td>None</td>
+    </tr>
+</table>
+
+<h3 id="radar-fusion-gui">Radar Fusion GUI</h3>
+<ul>
+  <li>Rarely some of the menu items might be vanishing</li>
+  <li>Some of the GUI parts might overlap on each other in case when workspace will be too narrow</li>
+  <li>When connecting to a SoM board a popup is shown informing about a new
+firmware version. However, no new firmware version is currently available for
+the SoM board and the flashing tool only works for Radar Baseboard MCU7.
+Users should ignore the dialogue in this release for SoM boards.</li>
+</ul>
+
+<h3 id="further-limitations-and-deviations">Further limitations and deviations</h3>
+<ul>
+  <li>Presence detection application provides only presence or absence outputs
+when at least one person is there within the active zone (+/-45-degree
+azimuth, +/-40 degree elevation, up to 5 meters) for front facing Radar
+orientation. It doesn’t yet support people counting and positioning
+information.</li>
+  <li>Macro-movement feature works up to 5 meters for zero degree angle from Radar
+Chip. At zero degree and [+45 degree, 45 degree], the micro-movement (detection of
+stationary human beings without requiring any active movements) detection
+range is reduced to 3 meters.</li>
+  <li>Elimination of target detection across the wall is not supported in this
+release</li>
+  <li>Range and velocity information of the targets can be inferred roughly from
+the outputs (peaks) of Range FFT and Doppler FFT respectively however there
+are limitation to it for e.g., multiple people in the same range bin cannot
+be separated. This would be achieved in next releases when the Radar SDK
+would use more receiver antennas (currently 1 Tx and 1 Rx antennas are being
+used)</li>
+  <li>Radar 60GHz chip is quite sensitive to certain conditions (e.g., curtain,
+plants movement etc.) hence user is recommended to install it in a location
+where such conditions can be avoided.</li>
+</ul>
+
+<h2 id="released-items">Released Items</h2>
+
+<h3 id="software">Software</h3>
+<table>
+    <tr>
+        <td>Item</td>
+        <td>Version</td>
+        <td>Description</td>
+    </tr>
+    <tr>
+        <td>Radar Fusion GUI</td>
+        <td>3.3.0</td>
+        <td>
+            <ul>
+                <li>Windows 64-bit installer</li>
+                <li>HTML help document as Radar Fusion GUI user manual</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>Radar SDK</td>
+        <td>3.4.0</td>
+        <td>
+            <ul>
+                <li>Source code of Radar SDK</li>
+                <li>Precompiled libraries for supported platforms</li>
+                <li>Python wrapper for Avian radar sensors</li>
+                <li>Matlab wrapper for Avian radar sensors (Windows only)</li>
+                <li>Python wrapper for BGT60&thinsp;LTR11AIP radar sensor</li>
+                <li>Documentation (directory doc/)</li>
+                <li>Example applications for C, Python, and Matlab</li>
+                <li>Source code of various tools and example applications (in C/C++, Python, Matlab)</li>
+            </ul>
+        </td>
+    </tr>	
+    <tr>
+        <td>ifxdaq</td>
+        <td>3.2.1</td>
+        <td>       
+            <ul>
+            <li>Tools for data acquisition and labeling </li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>Firmware Radar Baseboard MCU7</td>
+        <td>2.5.12</td>
+        <td>
+            <ul>
+                <li>Firmware binary image</li>
+                <li>Source code of firmware</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>Firmware Radar SoM Board</td>
+        <td>2.5.0</td>
+        <td>
+            <ul>
+                <li>Firmware binary image</li>
+            </ul>
+        </td>
+    </tr>
+</table>
+
+<h3 id="hardware">Hardware</h3>
+<table>
+    <tr>
+        <td>Item</td>
+        <td>Version</td>
+        <td>Description</td>
+    </tr>
+    <tr>
+        <td>Radar Baseboard MCU7</td>
+        <td>2.2</td>
+        <td>
+            <ul>
+                <li>Schematics</li>
+                <li>Bill of Materials</li>
+                <li>Gerber data</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>BGT60&thinsp;TR13C shield</td>
+        <td>2.2</td>
+        <td>
+            <ul>
+                <li>Schematics</li>
+                <li>Bill of Materials</li>
+                <li>Gerber data</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>BGT60&thinsp;ATR24C shield</td>
+        <td>2.0</td>
+        <td>
+            <ul>
+                <li>Schematics</li>
+                <li>Bill of Materials</li>
+                <li>Gerber data</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>BGT60&thinsp;LTR11AIP shield</td>
+        <td>2.0</td>
+        <td>
+            <ul>
+                <li>Schematics</li>
+                <li>Bill of Materials</li>
+                <li>Gerber data</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>BGT60&thinsp;LTR11AIP EBG shield</td>
+        <td>3.1</td>
+        <td>
+            <ul>
+                <li>Schematics</li>
+                <li>Bill of Materials</li>
+                <li>Gerber data</li>
+            </ul>
+        </td>
+    </tr>
+</table>
+
+<h3 id="documentation">Documentation</h3>
+<table>
+    <tr>
+        <td>Item</td>
+        <td>Version</td>
+        <td>Description</td>
+    </tr>
+    <tr>
+        <td>Application Note 623 BGT60&thinsp;ATR24C ES Shield Characterization </td>
+        <td>1.1</td>
+        <td> Application note describing the performance characterization measurements of the BGT60&thinsp;ATR24C ES shield</td>
+    </tr> 
+    <tr>
+        <td>Application Note 640 FCC Certification Guide</td>
+        <td>1.0</td>
+        <td>Application note illustrating the FCC certification of radar modules and host products including radar modules</td>
+    </tr> 
+    <tr>
+        <td>Application Note 652 Digital Beamforming</td>
+        <td>1.3</td>
+        <td>Application note illustrating beamforming using the Radar SDK Python wrapper</td>
+    </tr>   
+    <tr>
+        <td>Presence Sensing Product Brief</td>
+        <td>1.0</td>
+        <td>Overview of 60GHz Presence Sensing SDK</td>
+    </tr>
+    <tr>
+        <td>Infineon Radar Embedded Parent Board for Presence Detection User Guide</td>
+        <td>1.0</td>
+        <td>User guide for Radar Embedded Parent Board</td>
+    </tr>
+    <tr>
+        <td>Setting up SoM Board for Radar SDK and Radar Fusion GUI</td>
+        <td>0.1</td>
+        <td> How to set up the SoM Board such that it can be used together with the Radar SDK and the Radar Fusion GUI</td>
+    </tr>
+</table>
+
+  </div><a class="u-url" href="/2023-04-20-rdk-v34.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <div class="social-links"><p class="social-media-list">
+Part of your life. Part of tomorrow.
+</p>
+
+<ul class="social-media-list"><li><a rel="me" href="https://www.facebook.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Facebook.png" height="60"/></a></li><li><a rel="me" href="https://twitter.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Twitter.png" height="60" /></a></li><li><a rel="me" href="https://www.youtube.com/infineontechnologiesag" target="_blank" title="infineontechnologiesag"><img src="assets/images/INFIN_Icon_Youtube.png" height="60" /></a></li></ul>
+
+<p class="social-media-list">
+&copy; 2024 Infineon Technologies AG. All rights reserved
+</p>
+</div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

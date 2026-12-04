@@ -1,0 +1,2 @@
+﻿Copyright (C) Infineon Technologies AG. 
+All rights reserved.

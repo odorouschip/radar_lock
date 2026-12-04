@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link rel="stylesheet" href="assets/css/style.css">
+
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+<title>Radar Development Kit v3.6.4</title>
+</head>
+<body><header class="site-header">
+
+  <div class="wrapper"><div class="site-title">
+    <a href="index.html">
+    <img height="40" src="assets/images/ifx-logo.png">
+    </a>
+    </div><nav class="site-nav">
+        <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+        <label for="nav-trigger">
+          <span class="menu-icon">
+            <svg viewBox="0 0 18 15" width="18px" height="15px">
+              <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+            </svg>
+          </span>
+        </label>
+
+        <div class="trigger"><a class="page-link" href="releases.html">Releases</a><a class="page-link" href="quickstart.html">Quickstart</a><a class="page-link" href="software.html">Software</a><a class="page-link" href="hardware.html">Hardware</a><a class="page-link" href="documentation.html">Documentation</a></div>
+      </nav></div>
+
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Radar Development Kit v3.6.4</h1>
+    <p class="post-meta"><time class="dt-published" datetime="2024-10-09T13:00:00+02:00" itemprop="datePublished">
+        Oct 9, 2024
+      </time></p>
+  </header>
+
+  <div class="post-content e-content" itemprop="articleBody">
+    <p>The Radar Development Kit (RDK) v3.6.4 is a bugfix release for issues found in the Radar SDK and Radar Fusion GUI within the RDK v3.5.1.</p>
+
+<h2 id="general-release-information">General Release Information</h2>
+
+<table>
+    <tr>
+        <td>Product Name</td>
+        <td>Infineon Radar Development Kit</td>
+    </tr>
+    <tr>
+        <td>Release Version</td>
+        <td>v3.6.4</td>
+    </tr>
+    <tr>
+        <td>Type of Release</td>
+        <td>Engineering Release</td>
+    </tr>
+    <tr>
+        <td>Owner</td>
+        <td>Infineon Technologies AG</td>
+    </tr>
+    <tr>
+        <td>Mode of Release</td>
+        <td><a href="https://softwaretools.infineon.com/tools/com.ifx.tb.tool.ifxradarsdk">Infineon Development Center</a></td>
+    </tr>
+    <tr>
+        <td>Date of Release</td>
+        <td>October 2024</td>
+    </tr>
+    <tr>
+        <td>Previous Version</td>
+        <td>v3.5.1</td>
+    </tr>
+    <tr>
+        <td>Supported Sensors</td>
+        <td>
+            <ul>
+                <li>FMCW 60GHz Radar Sensors (BGT60&thinsp;UTR11AIP, BGT60&thinsp;TR13C, BGT60&thinsp;ATR24C)</li>
+                <li>Doppler 60GHz Radar Sensors (BGT60&thinsp;LTR11AIP)</li>
+                <li>Doppler 24GHz Radar Sensors (BGT24&thinsp;ATR22)</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>Supported Platforms</td>
+        <td>
+            <ul>
+                <li>Windows 10 (x86-64)</li>
+                <li>Windows 11 (x86-64)</li>
+                <li>Linux (Ubuntu 22.04, x86-64)</li>
+                <li>Raspberry Pi (Debian Raspbian, Raspberry Pi model 2 or later, 32-bit)</li>
+            </ul>
+        </td>
+    </tr>
+</table>
+
+<h2 id="release-notes">Release Notes</h2>
+
+<h3 id="radar-sdk-v364">Radar SDK (v3.6.4)</h3>
+
+<h4 id="changes">Changes</h4>
+
+<ul>
+  <li>Added following functions to the Matlab wrapper for FMCW 60GHz radar sensors
+    <ul>
+      <li>Save/load register file</li>
+      <li>Sampling bandwidth</li>
+      <li>Minimum chirp time</li>
+    </ul>
+  </li>
+  <li>Aligned the sensor names with suffix “AIP” to match the sensor type</li>
+  <li>Aligned the RF frequency ranges according to the data sheet values</li>
+  <li>Aligned minimum and maximum RF bandwidths according to the official data-sheets</li>
+</ul>
+
+<h4 id="bugfixes">Bugfixes</h4>
+
+<ul>
+  <li>Fixed the IF gain issue, where user was not able to select few values from the list</li>
+  <li>Fixed the issue of loading register config for  single chirp MIMO mode case</li>
+  <li>Fixed the raw ADC data corruption, in case user selected very small frame size e.g. one chirp only</li>
+  <li>Corrected the defaults radar settings of Presence app in the JSON for BGT60 UTR11AIP sensor</li>
+  <li>Fixed the firmware flashing batch file, to avoid crash on execution</li>
+  <li>Fixed the broken CLI tool, which is used to convert a radar settings JSON file to register values in a C header format, for embedded use-case</li>
+</ul>
+
+<h3 id="radar-fusion-gui-v365">Radar Fusion GUI (v3.6.5)</h3>
+
+<p>Note: The recommended firmware version for the Radar Baseboard MCU7 or MCU7 Plus is v2.6.0</p>
+
+<h4 id="changes-1">Changes</h4>
+
+<ul>
+  <li>Minimum chirp repetition rate slider handles the single chirp case</li>
+  <li>Align sensor names with suffix “AIP”</li>
+</ul>
+
+<h4 id="bugfixes-1">Bugfixes</h4>
+
+<ul>
+  <li>Fixed the no red zone marker on frame rate slider for high frame rate</li>
+  <li>Fixed the sequential recording attempts failure</li>
+  <li>Fixed the issue to perform small framerate changes</li>
+  <li>Fixed the raw data playback crash issue</li>
+</ul>
+
+<h4 id="known-issues">Known Issues</h4>
+
+<ul>
+  <li>Recording and playback feature not available in expert mode</li>
+  <li>Register import in expert mode sometimes fail</li>
+  <li>GUI is not able to handle scaling of 150% or higher on Laptop screen</li>
+  <li>GUI crashes with message too many timeouts seldomly in BGT60LTR11AIP</li>
+  <li>Missing export register as header file in Dummy device mode</li>
+  <li>GUI help document with out-dated images</li>
+</ul>
+
+<h2 id="released-items">Released Items</h2>
+
+<table>
+    <tr>
+        <td>Item</td>
+        <td>Version</td>
+        <td>Description</td>
+    </tr>
+    <tr>
+        <td>Radar SDK</td>
+        <td>v3.6.4</td>
+        <td>
+            <ul>
+                <li>Source code of Radar SDK</li>
+                <li>Precompiled libraries for supported platforms</li>
+                <li>Python wrapper for Avian and BGT60&thinsp;LTR11AIP radar sensors</li>
+                <li>Matlab wrapper for Avian radar sensors (Windows only)</li>
+                <li>Documentation (directory doc/)</li>
+                <li>Example applications for C, Python, and Matlab</li>
+                <li>Source code of various tools and example applications (in C/C++, Python, Matlab)</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>Radar Fusion GUI</td>
+        <td>v3.6.5</td>
+        <td>
+            <ul>
+                <li>Windows 64-bit installer</li>
+                <li>HTML help document as Radar Fusion GUI user manual</li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>ifxdaq</td>
+        <td>v4.3.0</td>
+        <td>
+            <ul>
+            <li> Python-based tool for recording raw data from radar sensor and labeling it with camera data as ground truth </li>
+            </ul>
+        </td>
+    </tr>
+    <tr>
+        <td>Firmware </td>
+        <td>v2.6.0</td>
+        <td>
+            <ul>
+                <li>Firmware binary image for Radar Baseboard MCU7 Series</li>
+                <li>Source code of firmware</li>
+            </ul>
+        </td>
+    </tr>
+</table>
+
+<h2 id="list-of-known-limitations">List of Known Limitations</h2>
+
+<table>
+    <tr>
+        <td>Component</td>
+        <td>Feature</td>
+        <td>Type</td>
+        <td>Description</td>
+        <td>Workaround</td>
+    </tr>
+    <tr>
+        <td>Radar Fusion GUI</td>
+        <td>Standard mode fail to load JSON generated from SDK or ifxdaq</td>
+        <td>Limitation</td>
+        <td>Standard mode of Fusion GUI is not able to load the device config JSON file generated from SDK or ifxdaq. Reason is due to the missing version field.</td>
+        <td>Append this section with proper device name e.g. BGT60TR13C or BGT60UTR11AIP at the end of the SDK or ifxdaq generated JSON file.
+        "json_version": {
+            "type": "BGT60TR13C_Standard",
+            "version": "4.0.0"
+        }
+        </td>
+    </tr>
+    <tr>
+        <td>Radar Fusion GUI</td>
+        <td>Standard mode not available in Dummy mode</td>
+        <td>Limitation</td>
+        <td>Dummy device view only supports Expert mode </td>
+        <td>None</td>
+    </tr>
+    <tr>
+        <td>Radar Fusion GUI</td>
+        <td>Hot unplug detection</td>
+        <td>Limitation</td>
+        <td>If a user removes the USB cable from the PC while acquisition is stopped (Hot unplugged), the Radar Fusion GUI cannot detect this event for the BGT60&thinsp;UTR11AIP sensor.</td>
+        <td>Restart the Radar Fusion GUI application </td>
+    </tr>
+</table>
+
+  </div><a class="u-url" href="/2024-10-09-rdk-v364.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/"></data>
+
+  <div class="wrapper">
+
+    <div class="social-links"><p class="social-media-list">
+Part of your life. Part of tomorrow.
+</p>
+
+<ul class="social-media-list"><li><a rel="me" href="https://www.facebook.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Facebook.png" height="60"/></a></li><li><a rel="me" href="https://twitter.com/infineon" target="_blank" title="infineon"><img src="assets/images/INFIN_Icon_Twitter.png" height="60" /></a></li><li><a rel="me" href="https://www.youtube.com/infineontechnologiesag" target="_blank" title="infineontechnologiesag"><img src="assets/images/INFIN_Icon_Youtube.png" height="60" /></a></li></ul>
+
+<p class="social-media-list">
+&copy; 2024 Infineon Technologies AG. All rights reserved
+</p>
+</div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

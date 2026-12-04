@@ -1,0 +1,15 @@
+2026/12/04 00:44:04 Started Launch Tool 2.0.6
+2026/12/04 00:44:04 Started as PID 1300
+2026/12/04 00:44:04 Started with arguments []string{"C:\\Users\\kevin\\Infineon\\Tools\\Radar-Development-Kit\\3.6.5\\resources\\launch-tool.exe"}
+2026/12/04 00:44:04 Started in directory C:\Users\kevin\Infineon\Tools\Radar-Development-Kit\3.6.5\resources
+2026/12/04 00:44:04 Reading tool data
+2026/12/04 00:44:04 Reading "C:\\Users\\kevin\\Infineon\\Tools\\Radar-Development-Kit\\3.6.5\\resources\\tool-details.json"
+2026/12/04 00:44:04 Validating tool data
+2026/12/04 00:44:04 Starting tool &main.Tool{FeatureID:"com.ifx.tb.tool.ifxradarsdk", Title:"Radar Development Kit", Version:"3.6.5", Path:"C:\\Users\\kevin\\Infineon\\Tools\\Radar-Development-Kit\\3.6.5\\/index.html"}
+2026/12/04 00:44:04 Starting "C:\\Windows\\system32\\rundll32.exe" with arguments []string{"url.dll,FileProtocolHandler", "C:\\Users\\kevin\\Infineon\\Tools\\Radar-Development-Kit\\3.6.5\\/index.html"}
+2026/12/04 00:44:04 Starting "C:\\Windows\\system32\\rundll32.exe" in directory ""
+2026/12/04 00:44:04 Started "C:\\Windows\\system32\\rundll32.exe" as PID 18108
+2026/12/04 00:44:04 Starting Launcher Service
+2026/12/04 00:44:04 Starting "C:\\Users\\kevin\\Infineon\\LauncherService\\idc-launcher-service.exe" with arguments []string{"-featureid", "com.ifx.tb.tool.ifxradarsdk:3.6.5", "-notification", "-toolbox.service", "checkUpdate com.ifx.tb.tool.ifxradarsdk"}
+2026/12/04 00:44:04 Starting "C:\\Users\\kevin\\Infineon\\LauncherService\\idc-launcher-service.exe" in directory "C:\\Users\\kevin\\Infineon\\LauncherService"
+2026/12/04 00:44:04 Started "C:\\Users\\kevin\\Infineon\\LauncherService\\idc-launcher-service.exe" as PID 8416
