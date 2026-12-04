@@ -166,12 +166,12 @@ def test_recording_round_trip(tmp_path):
     frames = [f for _, f in zip(range(10), src.frames())]
     data = np.stack([f.data for f in frames])
     ts = np.array([100.0 + f.timestamp for f in frames])  # e.g. monotonic clock
-    path = save_recording(tmp_path / "rec.npz", data, ts, R, {"sensor": "sim"}, [(0.2, "left")])
+    path = save_recording(tmp_path / "rec.npz", data, ts, R, {"sensor": "sim"}, [(100.2, "left")])
 
     rec = load_recording(path)
     assert rec.radar == R
     assert rec.info == {"sensor": "sim"}
-    assert rec.events == [(0.2, "left")]
+    assert rec.events == [(pytest.approx(0.2), "left")]
     assert rec.timestamps[0] == 0.0
     np.testing.assert_allclose(rec.frames, data.astype(np.float32))
 

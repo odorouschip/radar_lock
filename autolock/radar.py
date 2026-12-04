@@ -216,16 +216,21 @@ class Recording:
 def save_recording(path: Path, frames: np.ndarray, timestamps: np.ndarray, radar: RadarConfig,
                    info: dict[str, Any] | None = None,
                    events: list[tuple[float, str]] | None = None) -> Path:
-    """Save raw frames to a compressed .npz (see Recording for the fields)."""
+    """Save raw frames to a compressed .npz (see Recording for the fields).
+
+    Event times use the same clock as timestamps; both are stored relative to
+    the first frame.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    events = events or []
     timestamps = np.asarray(timestamps, dtype=np.float64)
+    start = float(timestamps[0]) if timestamps.size else 0.0
+    events = [(t - start, kind) for t, kind in (events or [])]
     np.savez_compressed(
         path,
         version=np.int32(RECORDING_VERSION),
         frames=np.asarray(frames, dtype=np.float32),
-        timestamps=timestamps - (timestamps[0] if timestamps.size else 0.0),
+        timestamps=timestamps - start,
         radar_config=np.array(json.dumps(dataclasses.asdict(radar))),
         info=np.array(json.dumps(info or {})),
         events_t=np.array([t for t, _ in events], dtype=np.float64),
