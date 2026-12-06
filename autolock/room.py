@@ -61,12 +61,21 @@ class CsiPacket:
 
 
 def parse_csi_line(line: str, t: float = 0.0, wall: float = 0.0) -> CsiPacket | None:
-    """One CSI_DATA line -> packet; None for log lines, headers or damaged lines."""
-    start = line.find("CSI_DATA")
+    """One CSI_DATA line -> packet; None for log lines, headers or damaged lines.
+
+    Serial lines are sometimes garbled (a stray carriage return, two lines run
+    together): only the last CSI_DATA record on the line is used, a record with
+    a line break inside is dropped, and anything that does not parse is skipped,
+    never raised.
+    """
+    start = line.rfind("CSI_DATA")
     if start < 0:
         return None
     try:
-        fields = next(csv.reader(StringIO(line[start:].strip())))
+        record = line[start:].strip()
+        if "\r" in record or "\n" in record:  # a broken record: part of it is missing
+            return None
+        fields = next(csv.reader(StringIO(record)))
         if len(fields) not in (CSI_FIELDS_ESP32, CSI_FIELDS_C5C6):
             return None
         raw = [int(v) for v in fields[-1].strip().strip("[]").split(",") if v.strip()]
@@ -75,7 +84,7 @@ def parse_csi_line(line: str, t: float = 0.0, wall: float = 0.0) -> CsiPacket | 
         values = np.asarray(raw, dtype=np.float32)
         csi = (values[1::2] + 1j * values[0::2]).astype(np.complex64)  # stored as imag, real pairs
         return CsiPacket(t, wall, int(fields[1]), int(fields[3]), csi)
-    except (ValueError, IndexError, StopIteration):
+    except (ValueError, IndexError, StopIteration, csv.Error):
         return None
 
 
@@ -213,7 +222,7 @@ class RoomMonitor:
         gaps, prev = [], lo
         for s in samples + [None]:
             now = s.t if s is not None else hi
-            if now - prev > c.silent_s:
+            if now - prev > c.silent_s or not samples:  # no data at all: the whole time is a gap
                 gaps.append((prev + offset, now + offset))
             prev = now
         return RoomReport(hi - lo, episodes, gaps)
@@ -256,10 +265,13 @@ class SerialCsiReader:
                 if not raw:
                     continue
                 self.lines += 1
-                pkt = parse_csi_line(raw.decode("ascii", errors="ignore"), self.clock(), time.time())
+                try:
+                    pkt = parse_csi_line(raw.decode("ascii", errors="ignore"), self.clock(), time.time())
+                except Exception:  # a bad line must never stop the reader
+                    pkt = None
                 if pkt is not None:
                     self._queue.put(pkt)
-        except Exception as exc:  # e.g. USB unplugged
+        except Exception as exc:  # the serial port itself failed, e.g. USB unplugged
             self.error = f"room sensor stopped: {exc}"
 
     def packets(self) -> list[CsiPacket]:

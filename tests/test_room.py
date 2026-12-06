@@ -34,10 +34,16 @@ def test_parses_espressif_example_line():
     "sgi,noise_floor,ampdu_cnt,channel,secondary_channel,local_timestamp,ant,sig_len,rx_state,len,first_word,data",
     ESPRESSIF_LINE[:200],  # cut off mid-line
     ESPRESSIF_LINE.replace(",128,1,", ",130,1,"),  # length field does not match the data
+    ESPRESSIF_LINE[:300] + "\r" + ESPRESSIF_LINE[300:],  # stray carriage return (csv.Error before the fix)
     "",
 ])
 def test_rejects_non_csi_or_damaged_lines(line):
     assert parse_csi_line(line) is None
+
+
+def test_last_record_of_a_run_together_line_is_used():
+    pkt = parse_csi_line(ESPRESSIF_LINE[:150] + "\r" + ESPRESSIF_LINE)
+    assert pkt is not None and pkt.csi.shape == (64,)
 
 
 def test_format_round_trip():
@@ -114,6 +120,14 @@ def test_sensor_gap_is_reported_not_hidden():
     assert "no data for" in report.message()
 
 
+def test_dead_sensor_is_reported_even_for_a_short_check():
+    m = RoomMonitor(RC)
+    m.start_watch(10.0)  # the reader died at the lock: no packets at all
+    report = m.stop_watch(10.0 + RC.ignore_after_lock_s + RC.ignore_before_return_s + 3, wall=1000.0)
+    assert report.watched_s == pytest.approx(3) and len(report.gaps) == 1
+    assert "no data for 3 s" in report.message()
+
+
 def test_return_soon_after_lock_watches_nothing():
     report = watch([(15, 25)], lock_at=10, back_at=20)
     assert report.watched_s == 0 and not report.motion
@@ -161,6 +175,22 @@ def test_serial_reader_delivers_packets():
     assert wait_for(all_arrived)
     reader.close()
     assert fake.closed and [p.seq for p in got] == list(range(50))
+
+
+def test_serial_reader_survives_garbled_lines():
+    good = [format_csi_line(p.seq, p.rssi, p.csi) for p in simulate_csi(0.2, [], seed=4)]
+    lines = [good[0][:80] + "\r" + good[0][80:], ESPRESSIF_LINE[:300] + "\r" + ESPRESSIF_LINE[300:]] + good[1:]
+    reader = SerialCsiReader("COM9", 921600, serial_factory=lambda port, baud, timeout: FakeSerial(lines))
+    reader.start()
+    got = []
+
+    def rest_arrived():
+        got.extend(reader.packets())
+        return len(got) == len(good) - 1
+
+    assert wait_for(rest_arrived)
+    assert reader.error is None
+    reader.close()
 
 
 def test_serial_reader_reports_disconnect():

@@ -96,6 +96,10 @@ class _RoomGuard:
                 self.pending.append(message)
                 self.out(f"  t={t:7.2f} s  room: {len(report.episodes)} movement episode(s), "
                          f"{len(report.gaps)} gap(s) while away; warning after unlock")
+            elif report.watched_s <= 0:
+                cfg = self.watcher.monitor.cfg
+                self.out(f"  t={t:7.2f} s  room: away too briefly to check (the first "
+                         f"{cfg.ignore_after_lock_s:g} s and last {cfg.ignore_before_return_s:g} s are ignored)")
             else:
                 self.out(f"  t={t:7.2f} s  room: no movement while away ({report.watched_s:.0f} s checked)")
             return f"room:report episodes={len(report.episodes)} gaps={len(report.gaps)} " \
