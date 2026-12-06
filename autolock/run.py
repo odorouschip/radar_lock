@@ -109,7 +109,7 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
                 out(f"  t={t:7.2f} s  {transition.old.value} -> {transition.new.value}  ({transition.reason})")
                 if transition.lock:
                     summary.lock_times.append(frame.timestamp)
-                    event += ";" + _lock(dry_run, t, out)
+                    event += ";" + _lock(dry_run, cfg.lock.screen_off, t, out)
             logger.log_frame(features, evidence, burst, machine.state.value, event)
 
             if verbose and t >= next_status:
@@ -128,15 +128,15 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
         t_fail = last_ts + (time.monotonic() - last_wall)
         rel = t_fail - (t0 or t_fail)
         out(f"  t={rel:7.2f} s  WATCHDOG: {exc}. Locking as a fail-safe.")
-        logger.log_event(t_fail, state(), f"watchdog:{exc};" + _lock(dry_run, rel, out))
+        logger.log_event(t_fail, state(), f"watchdog:{exc};" + _lock(dry_run, cfg.lock.screen_off, rel, out))
     finally:
         source.close()
     return summary
 
 
-def _lock(dry_run: bool, t: float, out: Callable[[str], None]) -> str:
+def _lock(dry_run: bool, screen_off: bool, t: float, out: Callable[[str], None]) -> str:
     """Send the lock once; return the log entry for it."""
-    result = lock_screen(dry_run=dry_run)
+    result = lock_screen(dry_run=dry_run, screen_off=screen_off)
     out(f"  t={t:7.2f} s  {result.message}" if result.ok
         else f"  t={t:7.2f} s  LOCK FAILED via {result.method}: {result.message}")
     return f"lock:{result.method}:{'ok' if result.ok else 'FAILED'}"

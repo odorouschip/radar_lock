@@ -140,11 +140,13 @@ After that it runs continuously and locks the screen when you walk away. Every f
 
 ### Lock commands
 
-| OS | Command |
-| --- | --- |
-| Windows | `rundll32.exe user32.dll,LockWorkStation` |
-| Linux (systemd) | `loginctl lock-session` |
-| macOS | `pmset displaysleepnow` (requires "require password immediately" to be on) |
+| OS | Lock | Screen off |
+| --- | --- | --- |
+| Windows | `LockWorkStation()` (fallback: `rundll32.exe user32.dll,LockWorkStation`) | `SC_MONITORPOWER` message to all windows |
+| Linux (systemd) | `loginctl lock-session` | `xset dpms force off` (X11) |
+| macOS | `pmset displaysleepnow` (requires "require password immediately" to be on) | already part of the lock |
+
+With `screen_off = true` in the `[lock]` section of `config.toml` (the default), the display is turned off right after locking, so the screen goes black. This is not sleep: the computer keeps running, so the radar keeps watching and can re-arm when the user returns. Moving the mouse or pressing a key turns the display back on at the lock screen. If turning the display off fails, the lock still counts.
 
 ### Tunable parameters
 

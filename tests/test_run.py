@@ -96,7 +96,7 @@ def test_log_has_every_frame_and_the_lock():
 def test_main_simulate_prints_would_lock(tmp_path, capsys):
     assert run_mod.main(["--simulate", "walkaway", "--log-dir", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert "WOULD LOCK" in out and "dry run" in out
+    assert "WOULD LOCK and turn the screen off" in out and "dry run" in out
     assert len(list(tmp_path.glob("*.csv"))) == 1
 
 

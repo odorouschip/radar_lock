@@ -50,3 +50,12 @@ def test_rejects_chirps_longer_than_frame(tmp_path: Path):
     bad.write_text(text.replace("chirps_per_frame = 32", "chirps_per_frame = 128"))
     with pytest.raises(ValueError, match="chirps do not fit"):
         load_config(bad)
+
+
+def test_lock_screen_off_setting(tmp_path: Path):
+    assert load_config().lock.screen_off is True
+    text = DEFAULT_CONFIG_PATH.read_text(encoding="utf-8")
+    bad = tmp_path / "bad.toml"
+    bad.write_text(text.replace("screen_off = true", "screen_off = 1"))
+    with pytest.raises(ValueError, match="true or false"):
+        load_config(bad)

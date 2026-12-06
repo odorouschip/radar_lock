@@ -57,10 +57,17 @@ def test_missing_command_is_reported(monkeypatch):
     assert not lock.lock_screen(dry_run=False, platform="linux").ok
 
 
-def _fake_windll(monkeypatch, returns):
-    user32 = SimpleNamespace(LockWorkStation=lambda: returns)
+def _fake_windll(monkeypatch, returns, post_returns=1):
+    posted = []
+
+    def post_message(*args):
+        posted.append(args)
+        return post_returns
+
+    user32 = SimpleNamespace(LockWorkStation=lambda: returns, PostMessageW=post_message)
     monkeypatch.setattr(ctypes, "windll", SimpleNamespace(user32=user32), raising=False)
     monkeypatch.setattr(ctypes, "GetLastError", lambda: 5, raising=False)
+    return posted
 
 
 def test_windows_uses_lockworkstation(monkeypatch, calls):
@@ -79,3 +86,46 @@ def test_windows_falls_back_to_rundll32(monkeypatch, calls):
 
 def test_unknown_platform():
     assert not lock.lock_screen(dry_run=False, platform="plan9").ok
+
+
+# ------------------------------------------------------------- screen off
+
+def test_dry_run_mentions_screen_off(calls):
+    result = lock.lock_screen(screen_off=True)
+    assert "WOULD LOCK and turn the screen off" in result.message and calls == []
+
+
+def test_windows_locks_then_turns_screen_off(monkeypatch, calls):
+    posted = _fake_windll(monkeypatch, returns=1)
+    result = lock.lock_screen(dry_run=False, platform="win32", screen_off=True)
+    assert result.ok and result.method == "LockWorkStation+screen-off"
+    assert posted == [(0xFFFF, 0x0112, 0xF170, 2)]  # HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, off
+
+
+def test_windows_screen_off_failure_still_counts_as_locked(monkeypatch, calls):
+    _fake_windll(monkeypatch, returns=1, post_returns=0)
+    result = lock.lock_screen(dry_run=False, platform="win32", screen_off=True)
+    assert result.ok and "screen off failed" in result.message
+
+
+def test_no_screen_off_when_lock_failed(monkeypatch, calls):
+    posted = _fake_windll(monkeypatch, returns=0)
+    calls.fake.returncode = 1  # rundll32 fallback fails too
+    result = lock.lock_screen(dry_run=False, platform="win32", screen_off=True)
+    assert not result.ok and posted == []
+
+
+def test_windows_screen_off_can_be_disabled(monkeypatch, calls):
+    posted = _fake_windll(monkeypatch, returns=1)
+    assert lock.lock_screen(dry_run=False, platform="win32", screen_off=False).method == "LockWorkStation"
+    assert posted == []
+
+
+def test_linux_screen_off_uses_xset(calls):
+    assert lock.lock_screen(dry_run=False, platform="linux", screen_off=True).ok
+    assert calls == [["loginctl", "lock-session"], ["xset", "dpms", "force", "off"]]
+
+
+def test_macos_lock_already_turns_display_off(calls):
+    assert lock.lock_screen(dry_run=False, platform="darwin", screen_off=True).ok
+    assert calls == [["pmset", "displaysleepnow"]]

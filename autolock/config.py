@@ -128,12 +128,20 @@ class CalibrationConfig:
 
 
 @dataclass(frozen=True)
+class LockConfig:
+    """What happens when the computer is locked."""
+
+    screen_off: bool
+
+
+@dataclass(frozen=True)
 class Config:
     radar: RadarConfig
     processing: ProcessingConfig
     thresholds: Thresholds
     timing: TimingConfig
     calibration: CalibrationConfig
+    lock: LockConfig
 
 
 _SECTIONS: dict[str, type] = {
@@ -142,6 +150,7 @@ _SECTIONS: dict[str, type] = {
     "thresholds": Thresholds,
     "timing": TimingConfig,
     "calibration": CalibrationConfig,
+    "lock": LockConfig,
 }
 
 
@@ -157,7 +166,12 @@ def build_section(cls: type, section: str, values: dict[str, Any]) -> Any:
     kwargs = {}
     for name, field in fields.items():
         value = values[name]
-        kwargs[name] = int(value) if field.type == "int" else float(value)
+        if field.type == "bool":
+            if not isinstance(value, bool):
+                raise ValueError(f"[{section}] {name} must be true or false")
+            kwargs[name] = value
+        else:
+            kwargs[name] = int(value) if field.type == "int" else float(value)
     return cls(**kwargs)
 
 
