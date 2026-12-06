@@ -111,6 +111,7 @@ python -m autolock.run --simulate walkaway  # synthetic radar data, no hardware 
 python scripts/check_radar.py               # is the radar connected and aimed right?
 python scripts/record.py walkaway           # record raw frames to recordings/
 python scripts/plot_recording.py FILE.npz   # range-time motion map, features and state as a PNG
+python scripts/plot_breathing.py FILE.npz   # is breathing visible? chest movement per phase as a PNG
 python -m autolock.calibrate                # calibrate only, save calibration.toml
 python scripts/analyze_log.py logs          # lock latency and false-lock stats (see Evaluation)
 ```

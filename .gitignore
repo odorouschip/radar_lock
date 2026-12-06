@@ -18,3 +18,5 @@ Thumbs.db
 
 # calibration
 calibration.toml
+# Plots generated next to recordings
+recordings/*.png

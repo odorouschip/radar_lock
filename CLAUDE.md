@@ -54,6 +54,7 @@ scripts/
   check_radar.py     # is the radar connected and aimed right? (--dummy: settings check only)
   record.py          # raw frames to recordings/<label>_<timestamp>.npz, with l / r marks
   plot_recording.py  # PNG: range-time motion map, features with thresholds, state
+  plot_breathing.py  # PNG + scores: is breathing visible? (breathing_test clips: normal / deep / hold)
   analyze_log.py     # README evaluation numbers from CSV logs (latency, false locks, re-arm)
 docs/WINDOWS_RADAR_GUIDE.md   # setup, radar check, recording protocol for the Windows PC
 tests/               # pytest; simulator-based, plus a fake SDK and the real SDK's dummy device
@@ -76,6 +77,7 @@ These are settled. Don't undo them without asking.
 - **Calibration** (in `[calibration]`): micro threshold 65% of the way from empty to seated (above halfway, so a person just outside the zone doesn't count), noise floor = empty + 6 dB, burst threshold = seated 90th-percentile macro + 15 dB (typical, not peak, movement, so a stand-up clears it), breathing halfway when both were measured. 10 s countdown before the seated segment so sitting down isn't measured. It fails if seated and empty are less than 12 dB apart. On the real clips this gives burst about -53 dB (stand-ups peak about -43) and presence about -70 dB.
 - The simulator's walk-away locks about 4.5 s after the user leaves the seat zone; a slow leave about 13 s. The real clips lock 3.9–6.1 s after the `l` mark (median 4.6 s) with these rules.
 - On the real radar, breathing never crosses its threshold while seated (about -45 to -60 dB in most clips), so presence rests on micro-motion alone. That has been enough in every clip so far.
+- **Breathing is not visible with the radar beside the laptop** (2026-12-05, `breathing_test` clip, `scripts/plot_breathing.py`): regularity at most 0.31 in the normal, deep and hold phases, and holding the breath is no quieter than breathing; body sway (5–10 mm over several seconds) dominates. For reference, simulated breathing scores 0.55–0.60 and real empty chairs at most 0.34. A breathing check would need a different placement (in front of the chest, closer, at chest height); test any new placement with a breathing_test clip first.
 
 ## Key rules
 

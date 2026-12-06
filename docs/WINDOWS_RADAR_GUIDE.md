@@ -168,6 +168,17 @@ python -m autolock.run -v
 
 This runs live on the radar, without locking. It starts with a guided 35-second calibration: leave the seat empty when it says so, then sit down when it says so (you get 10 s to sit and settle). It saves the result to `calibration.toml`; next time, add `--calibration calibration.toml` to skip it. Then press `l` / `r` as above, and `q` or Ctrl+C to stop. If calibration says empty and seated look the same, re-aim the radar at your chest and try again. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
 
+### Optional: test whether breathing is visible (for example after moving the radar)
+
+Sit as still as possible where you normally sit and record 60 s, switching every 20 s (the script prints the time every 5 s): breathe normally, then take big slow deep breaths, then hold your breath. Don't press `l` / `r`.
+
+```powershell
+python scripts\record.py breathing_test --seconds 60
+python scripts\plot_breathing.py recordings\breathing_test_<date-time>.npz
+```
+
+The second command prints a score per phase and writes a `.png` next to the recording. If breathing is really seen, the blue breathing-band line shows a regular wave during the normal and deep phases (marked "breathing visible", regularity 0.5 or more) and goes flat while you hold your breath. With the radar beside the laptop (2026-12-05), no phase showed any rhythm.
+
 ## 4. Send everything back
 
 Recordings, logs and `calibration.toml` are shared through git:
