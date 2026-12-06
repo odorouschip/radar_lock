@@ -1,16 +1,16 @@
-# Radar auto-lock calibration, 2026-12-04T18:19:35
+# Radar auto-lock calibration, 2026-12-05T19:27:30
 # Source: live radar, startup of autolock.run
 
 [thresholds]
-macro_db = -45.9
-micro_db = -59.5
-micro_floor_db = -72.2
-breathing_db = -14.6
+macro_db = -23.6
+micro_db = -61.3
+micro_floor_db = -82.8
+breathing_db = -20.0
 
 [measured]
-empty_micro_db = -78.2
-seated_micro_db = -49.5
+empty_micro_db = -88.8
+seated_micro_db = -46.5
 empty_macro_db = -76.1
-seated_macro_db = -60.9
-empty_breathing_db = -34.3
-seated_breathing_db = 5.2
+seated_macro_db = -38.6
+empty_breathing_db = -43.0
+seated_breathing_db = nan
