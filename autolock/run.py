@@ -3,6 +3,7 @@
     python -m autolock.run                       # live radar, dry-run
     python -m autolock.run --lock                # live radar, really locks
     python -m autolock.run --sleep               # live radar, locks and turns the screen off
+    python -m autolock.run --lock --room COM5    # also watch the room while locked (ESP32 CSI)
     python -m autolock.run --replay recordings/walkaway_20261203-120000.npz
     python -m autolock.run --simulate walkaway   # synthetic data, no hardware
 
@@ -28,16 +29,19 @@ from autolock.config import DEFAULT_CONFIG_PATH, Config, load_config
 from autolock.keys import HELP as KEYS_HELP
 from autolock.keys import KEY_EVENTS, QUIT_KEY, KeyReader
 from autolock.lock import lock_screen
+from autolock.notify import NotifyResult, is_session_locked, notify
 from autolock.logger import CsvLogger, default_log_path
 from autolock.processing import Processor
 from autolock.radar import FrameSource, LiveRadar, RadarError, ReplaySource
+from autolock.room import RoomError, RoomMonitor, RoomWatcher, SerialCsiReader
 from autolock.simulate import SCENARIOS, SimulatedSource, ground_truth
 from autolock.state_machine import PresenceStateMachine, State, Transition, classify
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_LOG_DIR = REPO_ROOT / "logs"
 
-EXIT_OK, EXIT_USAGE, EXIT_RADAR, EXIT_CALIBRATION = 0, 2, 3, 4
+EXIT_OK, EXIT_USAGE, EXIT_RADAR, EXIT_CALIBRATION, EXIT_ROOM = 0, 2, 3, 4, 5
+ROOM_TITLE = "Radar auto-lock: movement while you were away"
 
 
 @dataclass
@@ -48,18 +52,71 @@ class RunSummary:
     lock_times: list[float] = field(default_factory=list)
     truth: list[tuple[float, str]] = field(default_factory=list)
     radar_error: str | None = None  # set when the watchdog fired
+    room_warnings: list[str] = field(default_factory=list)
+
+
+class _RoomGuard:
+    """Watches the room while locked and warns the user once they have unlocked."""
+
+    def __init__(self, watcher: RoomWatcher, logger: CsvLogger, out: Callable[[str], None], dry_run: bool,
+                 notifier: Callable[[str, str], NotifyResult], session_locked: Callable[[], bool | None]):
+        self.watcher, self.logger, self.out, self.dry_run = watcher, logger, out, dry_run
+        self.notifier, self.session_locked = notifier, session_locked
+        self.pending: list[str] = []
+        self.error_reported = False
+
+    def step(self, ts: float, t: float, state: str, summary: RunSummary) -> None:
+        """Every frame: read the sensor; deliver a queued warning once the user has unlocked."""
+        self.watcher.poll()
+        error = self.watcher.reader.error
+        if error and not self.error_reported:
+            self.error_reported = True
+            self.out(f"  t={t:7.2f} s  ROOM SENSOR: {error}")
+            self.logger.log_event(ts, state, f"room_error:{error}")
+        if self.pending and (self.dry_run or self.session_locked() is not True):
+            message = " ".join(self.pending)
+            self.pending = []
+            result = self.notifier(ROOM_TITLE, message)
+            shown = "notification shown" if result.ok else f"notification failed: {result.detail}"
+            self.out(f"  t={t:7.2f} s  ROOM WARNING: {message} ({shown})")
+            self.logger.log_event(ts, state, f"room_warning:{message} notify:{result.method}:"
+                                             f"{'ok' if result.ok else 'FAILED'}")
+            summary.room_warnings.append(message)
+
+    def on_transition(self, transition: Transition, ts: float, t: float) -> str:
+        """Start watching on lock; collect the report when the user is back. Returns a log entry."""
+        if transition.new is State.AWAY:
+            self.watcher.start_watch()
+            self.out(f"  t={t:7.2f} s  room: watching for movement while locked")
+            return "room:watching"
+        if transition.old is State.AWAY and transition.new is State.PRESENT:
+            report = self.watcher.stop_watch()
+            message = report.message()
+            if message:
+                self.pending.append(message)
+                self.out(f"  t={t:7.2f} s  room: {len(report.episodes)} movement episode(s), "
+                         f"{len(report.gaps)} gap(s) while away; warning after unlock")
+            else:
+                self.out(f"  t={t:7.2f} s  room: no movement while away ({report.watched_s:.0f} s checked)")
+            return f"room:report episodes={len(report.episodes)} gaps={len(report.gaps)} " \
+                   f"checked_s={report.watched_s:.0f}"
+        return ""
 
 
 def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = True,
         ground_truth_events: list[tuple[float, str]] | None = None, realtime: bool = False,
         fail_safe: bool = False, keys: KeyReader | None = None, verbose: bool = False,
-        screen_off: bool = False,
+        screen_off: bool = False, room: RoomWatcher | None = None,
+        notifier: Callable[[str, str], NotifyResult] = notify,
+        session_locked: Callable[[], bool | None] = is_session_locked,
         out: Callable[[str], None] = print) -> RunSummary:
     """Run the full pipeline over a frame source until it ends, q, or Ctrl+C.
 
     fail_safe: if the source raises RadarError (no frames within the watchdog
         timeout, or the radar fails), lock (or WOULD LOCK in dry-run) and stop.
     keys: read l / r / q key presses and log ground truth.
+    room: watch the room with the ESP32 boards while locked, and warn the user
+        after they unlock if something moved (see autolock/room.py).
     """
     processor = Processor(cfg)
     machine: PresenceStateMachine | None = None
@@ -68,6 +125,7 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
     t0 = wall0 = None
     last_ts, last_wall = 0.0, time.monotonic()
     next_status = 0.0
+    guard = _RoomGuard(room, logger, out, dry_run, notifier, session_locked) if room else None
 
     def state() -> str:
         return machine.state.value if machine else State.PRESENT.value
@@ -112,6 +170,11 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
                 if transition.lock:
                     summary.lock_times.append(frame.timestamp)
                     event += ";" + _lock(dry_run, screen_off, t, out)
+                if guard:
+                    room_event = guard.on_transition(transition, frame.timestamp, t)
+                    event += f";{room_event}" if room_event else ""
+            if guard:
+                guard.step(frame.timestamp, t, machine.state.value, summary)
             logger.log_frame(features, evidence, burst, machine.state.value, event)
 
             if verbose and t >= next_status:
@@ -133,6 +196,8 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
         logger.log_event(t_fail, state(), f"watchdog:{exc};" + _lock(dry_run, screen_off, rel, out))
     finally:
         source.close()
+        if room:
+            room.close()
     return summary
 
 
@@ -164,6 +229,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="play simulated/replayed frames at their real rate instead of max speed")
     parser.add_argument("--seed", type=int, default=0, help="simulator random seed")
     parser.add_argument("--uuid", help="open the radar board with this UUID (default: first found)")
+    parser.add_argument("--room", metavar="PORT",
+                        help="watch the room while locked with the ESP32 receiver on this serial port "
+                             "(e.g. COM5); warns after unlock if something moved")
     calibration = parser.add_mutually_exclusive_group()
     calibration.add_argument("--calibration", type=Path, metavar="FILE",
                              help="use thresholds from a saved calibration (e.g. calibration.toml)")
@@ -180,6 +248,10 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     truth: list[tuple[float, str]] = []
     live = False
+    if args.room and (args.simulate or args.replay) and not args.realtime:
+        print("--room watches the real room in real time: with --simulate or --replay, add --realtime.",
+              file=sys.stderr)
+        return EXIT_USAGE
 
     if args.simulate:
         scenario = SCENARIOS[args.simulate]
@@ -240,6 +312,16 @@ def main(argv: list[str] | None = None) -> int:
     if live:
         print(f"Watchdog: locks if no radar frame arrives for {cfg.timing.watchdog_s:.0f} s.")
         print(KEYS_HELP + "   (Ctrl+C also stops)")
+    room = None
+    if args.room:
+        room = RoomWatcher(SerialCsiReader(args.room, cfg.room.baud), RoomMonitor(cfg.room))
+        try:
+            room.reader.start()
+        except RoomError as exc:
+            source.close()
+            print(f"Room sensor error: {exc}", file=sys.stderr)
+            return EXIT_ROOM
+        print(f"Room sensor: {args.room}. While locked it watches for movement and warns after you unlock.")
     print(f"Thresholds: {thresholds_from}")
     print(f"Log:  {log_path}\n")
 
@@ -250,10 +332,10 @@ def main(argv: list[str] | None = None) -> int:
         if live:
             with KeyReader() as keys:
                 summary = run(source, cfg, logger, dry_run=not real_lock, fail_safe=True, keys=keys,
-                              verbose=args.verbose, screen_off=args.sleep)
+                              verbose=args.verbose, screen_off=args.sleep, room=room)
         else:
             summary = run(source, cfg, logger, dry_run=not real_lock, ground_truth_events=truth,
-                          realtime=args.realtime, verbose=args.verbose, screen_off=args.sleep)
+                          realtime=args.realtime, verbose=args.verbose, screen_off=args.sleep, room=room)
 
     _print_summary(summary)
     if summary.radar_error:
@@ -272,6 +354,8 @@ def _print_summary(summary: RunSummary) -> None:
             print(f"  Lock latency: {lock_t - before[-1]:.1f} s after the user left.")
         else:
             print("  Lock with no 'left' mark before it (runs start in Present).")
+    if summary.room_warnings:
+        print(f"  Room warnings: {len(summary.room_warnings)}")
     final = summary.transitions[-1].new if summary.transitions else State.PRESENT
     print(f"  Final state: {final.value}")
 

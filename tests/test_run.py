@@ -271,3 +271,138 @@ def test_lock_and_sleep_modes(tmp_path, monkeypatch, capsys, flag, screen_off):
 def test_lock_and_sleep_are_exclusive(capsys):
     with pytest.raises(SystemExit):
         run_mod.main(["--simulate", "walkaway", "--lock", "--sleep"])
+
+
+# ----------------------------------------------------------- room watch (ESP32)
+
+from autolock.notify import NotifyResult  # noqa: E402
+from autolock.room import RoomMonitor, RoomWatcher, simulate_csi  # noqa: E402
+from autolock.simulate import Scenario, _stand_up_and_leave  # noqa: E402
+
+AWAY_LONG = Scenario("away_long", "Leave at 10 s, back and seated at about 70 s.", 90.0,
+                     [(0.0, 0.5), *_stand_up_and_leave(10.0), (66.0, 3.0), (68.0, 1.0), (69.5, 0.5)])
+
+
+class SimClock:
+    """Frames set the time; the room reader and monitor read it."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+class ClockedSource:
+    def __init__(self, scenario, clock):
+        self.inner, self.clock = SimulatedSource(scenario, CFG.radar), clock
+
+    def frames(self):
+        for f in self.inner.frames():
+            self.clock.now = f.timestamp
+            yield f
+
+    def close(self):
+        pass
+
+
+class SimReader:
+    """Delivers simulated CSI packets up to the current simulated time."""
+
+    def __init__(self, clock, moving, error_at=None):
+        self.clock, self.error_at, self.error = clock, error_at, None
+        self.pending = list(simulate_csi(AWAY_LONG.duration_s, moving, seed=4))
+        self.closed = False
+
+    def packets(self):
+        if self.error_at is not None and self.clock.now >= self.error_at:
+            self.error = "room sensor stopped: device disconnected"
+            return []
+        out = [p for p in self.pending if p.t <= self.clock.now]
+        self.pending = self.pending[len(out):]
+        return out
+
+    def close(self):
+        self.closed = True
+
+
+def run_with_room(tmp_path, moving, *, dry_run=False, locked_until=None, error_at=None):
+    clock = SimClock()
+    reader = SimReader(clock, moving, error_at)
+    watcher = RoomWatcher(reader, RoomMonitor(CFG.room), clock=clock)
+    shown, lines = [], []
+
+    def notifier(title, message):
+        shown.append((clock.now, title, message))
+        return NotifyResult(True, "fake")
+
+    def session_locked():
+        return locked_until is not None and clock.now < locked_until
+
+    import autolock.run as rm
+    real_lock_screen = rm.lock_screen
+    rm.lock_screen = lambda dry_run=True, screen_off=False: lock.LockResult(True, "fake", "locked")
+    try:
+        with CsvLogger(tmp_path / "log.csv") as logger:
+            summary = run_mod.run(ClockedSource(AWAY_LONG, clock), CFG, logger, dry_run=dry_run, room=watcher,
+                                  notifier=notifier, session_locked=session_locked, out=lines.append)
+    finally:
+        rm.lock_screen = real_lock_screen
+    events = [r["event"] for r in csv.DictReader((tmp_path / "log.csv").open(newline="", encoding="utf-8"))]
+    return summary, shown, lines, events, reader
+
+
+def test_room_movement_while_locked_is_warned_after_unlock(tmp_path):
+    summary, shown, lines, events, reader = run_with_room(tmp_path, moving=[(40.0, 48.0)], locked_until=78.0)
+    away = next(tr.t for tr in summary.transitions if tr.new is State.AWAY)
+    back = next(tr.t for tr in summary.transitions if tr.old is State.AWAY)
+    assert away < 40.0 < 48.0 < back
+    ((t_shown, title, message),) = shown
+    assert t_shown >= 78.0  # only once Windows reports unlocked
+    assert "Movement was detected" in message and "1 time" in message
+    assert summary.room_warnings == [message]
+    assert any(e.startswith("room:watching") or ";room:watching" in e for e in events)
+    assert any("room:report episodes=1" in e for e in events)
+    assert any(e.startswith("room_warning:") and "notify:fake:ok" in e for e in events)
+    assert reader.closed
+
+
+def test_dry_run_warns_as_soon_as_user_is_back(tmp_path):
+    summary, shown, *_ = run_with_room(tmp_path, moving=[(40.0, 48.0)], dry_run=True, locked_until=999.0)
+    back = next(tr.t for tr in summary.transitions if tr.old is State.AWAY)
+    assert len(shown) == 1 and shown[0][0] == back
+
+
+def test_quiet_room_gives_no_warning(tmp_path):
+    summary, shown, lines, events, _ = run_with_room(tmp_path, moving=[], locked_until=78.0)
+    assert shown == [] and summary.room_warnings == []
+    assert any("room: no movement while away" in line for line in lines)
+
+
+def test_room_sensor_failure_is_reported_once(tmp_path):
+    summary, shown, lines, events, _ = run_with_room(tmp_path, moving=[], locked_until=78.0, error_at=30.0)
+    assert sum("ROOM SENSOR" in line for line in lines) == 1
+    assert sum(e.startswith("room_error:") for e in events) == 1
+    ((_, _, message),) = shown  # the gap while locked is reported, not hidden
+    assert "no data for" in message
+
+
+def test_room_with_simulate_needs_realtime(capsys):
+    assert run_mod.main(["--simulate", "walkaway", "--room", "COM5"]) == run_mod.EXIT_USAGE
+    assert "--realtime" in capsys.readouterr().err
+
+
+def test_room_open_failure_exits_cleanly(tmp_path, monkeypatch, capsys):
+    from autolock.room import RoomError
+
+    class Refusing:
+        def __init__(self, port, baud):
+            self.error = None
+
+        def start(self):
+            raise RoomError("cannot open the room sensor on COM5")
+
+    monkeypatch.setattr(run_mod, "SerialCsiReader", Refusing)
+    code = run_mod.main(["--simulate", "walkaway", "--realtime", "--room", "COM5", "--log-dir", str(tmp_path)])
+    assert code == run_mod.EXIT_ROOM
+    assert "Room sensor error" in capsys.readouterr().err
