@@ -49,6 +49,8 @@ autolock/
   lock.py            # lock_screen(): Windows / Linux / macOS, dry-run by default
   logger.py          # per-frame CSV in logs/
   keys.py            # l / r / q ground-truth keys (msvcrt on Windows, cbreak elsewhere)
+  room.py            # ESP32 Wi-Fi CSI: parse receiver lines, motion score, RoomMonitor, serial reader, recordings
+  notify.py          # desktop notification (Windows toast via PowerShell 5.1) and is_session_locked()
   run.py             # entry point: python -m autolock.run (live, --replay, --simulate)
 scripts/
   check_radar.py     # is the radar connected and aimed right? (--dummy: settings check only)
@@ -56,6 +58,10 @@ scripts/
   plot_recording.py  # PNG: range-time motion map, features with thresholds, state
   plot_breathing.py  # PNG + scores: is breathing visible? (breathing_test clips: normal / deep / hold)
   analyze_log.py     # README evaluation numbers from CSV logs (latency, false locks, re-arm)
+  check_room.py      # is the ESP32 receiver sending CSI? (packets/s, RSSI, motion score)
+  record_room.py     # raw CSI to recordings/room_<label>_<timestamp>.npz, m / s marks (moving / still)
+  plot_room.py       # PNG: CSI amplitudes, motion score with threshold, packets/s; prints still vs moving
+firmware/           # ESP-IDF projects csi_send / csi_recv, copied unchanged from espressif/esp-csi @8633d67
 docs/WINDOWS_RADAR_GUIDE.md   # setup, radar check, recording protocol for the Windows PC
 tests/               # pytest; simulator-based, plus a fake SDK and the real SDK's dummy device
 config.toml          # all parameters
@@ -78,6 +84,8 @@ These are settled. Don't undo them without asking.
 - The simulator's walk-away locks about 4.5 s after the user leaves the seat zone; a slow leave about 13 s. The real clips lock 3.9–6.1 s after the `l` mark (median 4.6 s) with these rules.
 - On the real radar, breathing never crosses its threshold while seated (about -45 to -60 dB in most clips), so presence rests on micro-motion alone. That has been enough in every clip so far.
 - **Breathing is not visible with the radar beside the laptop** (2026-12-05, `breathing_test` clip, `scripts/plot_breathing.py`): regularity at most 0.31 in the normal, deep and hold phases, and holding the breath is no quieter than breathing; body sway (5–10 mm over several seconds) dominates. For reference, simulated breathing scores 0.55–0.60 and real empty chairs at most 0.34. A breathing check would need a different placement (in front of the chest, closer, at chest height); test any new placement with a breathing_test clip first.
+
+- **Room watch (ESP32 boards, `--room PORT`):** Wi-Fi CSI from Espressif's esp-csi get-started examples (sender broadcasts ESP-NOW at 100 Hz on channel 11; receiver prints `CSI_DATA` lines, 25 fields on the classic ESP32, data as imaginary/real pairs, 921600 baud). Motion score = mean over subcarriers of the variance of per-packet-normalised amplitude over 1 s windows, in dB. Watching starts on Away; on Away->Present the report ignores the first `ignore_after_lock_s` and last `ignore_before_return_s`, needs `min_motion_s` of motion, and reports data gaps instead of hiding them. The warning is delivered once Windows reports unlocked (`is_session_locked`), immediately in dry-run or where the lock state is unknown. The user's choices (2026-12-05): two boards, ESP-IDF, Windows notification. The radar's own range map could also show room movement, but the ESP32 boards are the chosen sensor.
 
 ## Key rules
 
@@ -114,6 +122,7 @@ Work in this order, and get each step working end to end before the next. Update
      ```
 5. `calibrate.py` and live `run.py` **built**. Calibration with the new rules **confirmed** on the real radar (16:58 run: seated and empty 46 dB apart; 3.5 min of active sitting afterwards with no false lock). The real `--lock` on Windows is **confirmed** too (guide step 1: the simulated walk-away locked the PC). Remaining: the demo chair has wheels but doesn't spin; calibrate on it before filming.
 6. `scripts/analyze_log.py` **built**. Remaining: run the README evaluation with at least three people and fill in its Results column.
+7. Room watch with the ESP32 boards **built and tested on simulated CSI** (firmware copied, `room.py`, `notify.py`, `--room`, check/record/plot scripts). Remaining: flash the boards, `check_room.py`, record quiet / walking / desk / outside clips, tune `[room] motion_db` (placeholder -25 dB from simulation: still about -30, moving -22 to -15), then a live `--lock --room` test of the notification after unlock.
 
 ## Git commits
 

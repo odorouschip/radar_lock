@@ -20,7 +20,8 @@ The radar sits on the desk beside the laptop, about 50 cm from the user's chest.
 | `scripts/check_radar.py` | "Is the radar working?" check |
 | `scripts/record.py` | Records raw radar frames to `recordings\` |
 | `scripts/plot_recording.py` | Draws a recording as a PNG: motion vs range, features, state |
-| `python -m autolock.run` | The main program (live, `--replay <file>`, or `--simulate <scenario>`) |
+| `python -m autolock.run` | The main program (live, `--replay <file>`, or `--simulate <scenario>`); `--room COM5` adds the room sensor |
+| `scripts/check_room.py`, `record_room.py`, `plot_room.py` | Room sensor (ESP32): check, record, plot |
 
 ## 1. One-time setup
 
@@ -178,6 +179,45 @@ python scripts\plot_breathing.py recordings\breathing_test_<date-time>.npz
 ```
 
 The second command prints a score per phase and writes a `.png` next to the recording. If breathing is really seen, the blue breathing-band line shows a regular wave during the normal and deep phases (marked "breathing visible", regularity 0.5 or more) and goes flat while you hold your breath. With the radar beside the laptop (2026-12-05), no phase showed any rhythm.
+
+## Room sensor (ESP32 boards)
+
+Two ESP-WROOM-32U boards watch the room while the PC is locked. If someone moves in the room while you're away, you get a Windows notification after you unlock. One board (the **sender**) only needs power; the other (the **receiver**) is plugged into the PC by USB.
+
+1. **Flash the boards once**, following [firmware/README.md](../firmware/README.md) (ESP-IDF 5.5; attach the antennas first). Note the receiver's COM port in Device Manager, for example `COM5`.
+2. **Update the Python packages** (the room sensor needs `pyserial`), in the repo folder with the venv active:
+
+   ```powershell
+   git pull
+   pip install -r requirements.txt
+   ```
+
+3. **Check the sensor** with the sender powered and the receiver plugged in:
+
+   ```powershell
+   python scripts\check_room.py COM5
+   ```
+
+   It should end with `OK    Room sensor is working.` and show about 100 packets/s.
+4. **Record clips for tuning.** The movement threshold in `config.toml` is a placeholder until it is set from real recordings. Put the boards where they will stay, then record (press `m` when someone starts moving, `s` when everyone is still or out of the room):
+
+   | Command | What to do |
+   | --- | --- |
+   | `python scripts\record_room.py COM5 quiet --seconds 60` | Room empty (or nobody moving) the whole time |
+   | `python scripts\record_room.py COM5 walking --seconds 60` | Empty for about 15 s, then someone walks around the room for about 20 s (`m`, then `s` when they stop or leave), then empty again |
+   | `python scripts\record_room.py COM5 desk --seconds 60` | Someone walks up to the desk and touches the laptop for about 10 s (`m` ... `s`), as a snooper would |
+   | `python scripts\record_room.py COM5 outside --seconds 60` | Someone walks past outside the room or the door (`m` ... `s`); this should ideally not count |
+
+   Look at one with `python scripts\plot_room.py recordings\room_walking_<date-time>.npz`; it prints the motion score while still vs moving. Commit and push the clips.
+5. **Try it live** with the radar:
+
+   ```powershell
+   python -m autolock.run --lock --room COM5
+   ```
+
+   Sit down, then leave. After the PC locks, have someone else walk around the room for about 15 s (starting at least 10 s after the lock), then come back and sit down. Once you've unlocked, a notification should say when movement was detected. The PowerShell window shows `room: watching ...` at the lock and `ROOM WARNING: ...` after unlocking; send the log from `logs\`.
+
+The first 10 s after the lock (you walking out) and the last 10 s before you're back (walking in) are ignored, and movement shorter than 2 s doesn't count. If the receiver stops sending while you're away, the warning says so instead of claiming the room was quiet.
 
 ## 4. Send everything back
 

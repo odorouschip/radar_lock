@@ -47,12 +47,17 @@ Chest displacement is recovered from the phase change Δφ at radar wavelength �
 \Delta d = \frac{\lambda \, \Delta\phi}{4\pi}
 ```
 
+### Room watch while locked (optional)
+
+With `--room <port>`, two ESP-WROOM-32U boards watch the room while the computer is locked, using Wi-Fi channel state information (CSI). One board sends 100 small Wi-Fi packets per second; the other, plugged into the computer by USB, reports how each packet arrived on every subcarrier. A person moving in the room changes the multipath, so the subcarrier amplitudes fluctuate; in a still room they stay steady. The program scores that fluctuation once per second (variance of the gain-normalised amplitudes, in dB). While the computer is locked it records movement above the threshold that lasts at least 2 s, ignoring the first 10 s after the lock and the last 10 s before the user is back (their own exit and return). Once the user is back and has unlocked Windows, a notification says when movement was detected. If the sensor stopped sending, the warning says the room could not be checked for that time.
+
 ## Hardware
 
 | Item | Notes |
 | --- | --- |
 | Radar | Infineon XENSIV BGT60TR13C (60 GHz FMCW, 1 Tx / 3 Rx). Chirps 58–62 GHz (4 GHz), 128 samples at 1 MHz, 32 chirps per frame, 20 frames/s, all 3 Rx: 3.75 cm range bins, 2.4 m max range, ±2.5 m/s |
 | Connection | USB to the laptop |
+| Room sensor (optional) | Two ESP-WROOM-32U boards with external antennas, at least 1 m apart: a sender (power only) and a receiver on USB, 921600 baud. Firmware in [firmware/](firmware/README.md) (Espressif esp-csi examples, ESP-IDF 5.5) |
 | Placement | On the desk beside the laptop, aimed at chest height. The design assumed about 50 cm to the chest; in our setup the seated user is 0.55–0.8 m away, which is why the seat zone ends at 0.8 m. Keep the radar in the same spot after calibrating. |
 
 Radar requirements:
@@ -105,6 +110,7 @@ python -m pytest
 python -m autolock.run                      # live radar, dry-run
 python -m autolock.run --lock               # live radar, really locks the computer
 python -m autolock.run --sleep              # live radar, locks and turns the screen off
+python -m autolock.run --lock --room COM5   # also watch the room while locked (ESP32 boards)
 python -m autolock.run --replay FILE.npz    # a recording made by scripts/record.py
 python -m autolock.run --simulate walkaway  # synthetic radar data, no hardware needed
 
@@ -114,6 +120,9 @@ python scripts/plot_recording.py FILE.npz   # range-time motion map, features an
 python scripts/plot_breathing.py FILE.npz   # is breathing visible? chest movement per phase as a PNG
 python -m autolock.calibrate                # calibrate only, save calibration.toml
 python scripts/analyze_log.py logs          # lock latency and false-lock stats (see Evaluation)
+python scripts/check_room.py COM5           # is the room sensor sending? (about 100 packets/s)
+python scripts/record_room.py COM5 walking  # record raw CSI with m / s marks (moving / still)
+python scripts/plot_room.py FILE.npz        # CSI amplitudes and motion score over time as a PNG
 ```
 
 During a live run or a recording, press `l` when the user leaves, `r` when they return (ground truth for the evaluation) and `q` to quit. If no radar frame arrives for 5 s, the watchdog stops the program, and with `--lock` it locks the computer first.
@@ -193,3 +202,4 @@ Tests were run with at least three different people. Ground truth came from an o
 - On our setup the breathing check never reaches its threshold, because the strongest reflection in the seat zone is not the chest's breathing motion. Presence therefore relies on seat-zone micro-motion alone. That was enough in every test, including sitting still for a minute.
 - The chair is assumed to be still once the user has left. A chair that keeps rocking shows up as seat-zone micro-motion, which counts as presence, so the lock waits until the rocking stops. A spinning, wheeled office chair was tested and did not delay the lock.
 - Thresholds are calibrated per user and chair at startup, and the seat zone may need re-tuning for a different desk layout.
+- The room sensor's movement threshold (`[room] motion_db`) is set on simulated data until it is tuned on real recordings, and Wi-Fi sensing can also react to movement just outside the room (for example in a hallway next to a board). The warning only appears after unlocking on Windows; elsewhere it is shown when the user is back.
