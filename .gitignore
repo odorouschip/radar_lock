@@ -19,3 +19,10 @@ Thumbs.db
 # calibration
 calibration.toml
 
+
+# ESP-IDF build output
+firmware/*/build/
+firmware/*/sdkconfig
+firmware/*/sdkconfig.old
+firmware/*/managed_components/
+firmware/*/dependencies.lock
