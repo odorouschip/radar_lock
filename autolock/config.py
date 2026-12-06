@@ -128,12 +128,26 @@ class CalibrationConfig:
 
 
 @dataclass(frozen=True)
+class RoomConfig:
+    """Room-motion watch with the ESP32 Wi-Fi CSI boards (autolock/room.py)."""
+
+    baud: int
+    window_s: float
+    motion_db: float
+    ignore_after_lock_s: float
+    ignore_before_return_s: float
+    min_motion_s: float
+    silent_s: float
+
+
+@dataclass(frozen=True)
 class Config:
     radar: RadarConfig
     processing: ProcessingConfig
     thresholds: Thresholds
     timing: TimingConfig
     calibration: CalibrationConfig
+    room: RoomConfig
 
 
 _SECTIONS: dict[str, type] = {
@@ -142,6 +156,7 @@ _SECTIONS: dict[str, type] = {
     "thresholds": Thresholds,
     "timing": TimingConfig,
     "calibration": CalibrationConfig,
+    "room": RoomConfig,
 }
 
 
@@ -192,5 +207,8 @@ def _validate(cfg: Config) -> None:
     c = cfg.calibration
     if min(c.empty_s, c.seated_s) <= 0 or min(c.prepare_s, c.seated_prepare_s) < p.micro_window_s:
         raise ValueError("calibration segments must be positive and countdowns >= micro_window_s")
+    rm = cfg.room
+    if min(rm.window_s, rm.min_motion_s, rm.silent_s) <= 0 or rm.baud <= 0:
+        raise ValueError("[room] window_s, min_motion_s, silent_s and baud must be positive")
     if not 0 < c.micro_fraction < 1 or not 50 <= c.macro_percentile <= 100:
         raise ValueError("micro_fraction must be in (0, 1) and macro_percentile in [50, 100]")
