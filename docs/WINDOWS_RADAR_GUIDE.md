@@ -167,7 +167,7 @@ This writes a `.png` next to the recording. The top panel shows motion by distan
 python -m autolock.run -v
 ```
 
-This runs live on the radar, without locking. It starts with a guided 35-second calibration: leave the seat empty when it says so, then sit down when it says so (you get 10 s to sit and settle). It saves the result to `calibration.toml`; next time, add `--calibration calibration.toml` to skip it. Then press `l` / `r` as above, and `q` or Ctrl+C to stop. If calibration says empty and seated look the same, re-aim the radar at your chest and try again. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
+This runs live on the radar, without locking. If there is no `calibration.toml` yet, it starts with a guided 35-second calibration: leave the seat empty when it says so, then sit down when it says so (you get 10 s to sit and settle). It saves the result to `calibration.toml`, and later runs reuse it and start straight away. To calibrate again (different person or chair, or the radar was moved), add `--calibrate`: `python -m autolock.run --calibrate -v`. Then press `l` / `r` as above, and `q` or Ctrl+C to stop. If calibration says empty and seated look the same, re-aim the radar at your chest and try again. Every run also writes a log to `logs\<date-time>.csv`; send those too if you do this. If the radar stops sending frames for 5 s, the program prints `WATCHDOG` and stops. With `--lock` it would also lock the PC as a fail-safe.
 
 ### Optional: test whether breathing is visible (for example after moving the radar)
 
@@ -227,7 +227,7 @@ Recordings, logs and `calibration.toml` are shared through git:
 2. Send the `check_radar.py` output from step 2.
 3. Add short notes: who sat in the chair, how far the radar was from the chest, and anything odd (for example "clip 5: tripped over the bag" or "fan running").
 
-Each live run rewrites `calibration.toml`, so `git pull` before a session to avoid conflicts.
+A run with `--calibrate` (or the first run without a `calibration.toml`) rewrites `calibration.toml`, so `git pull` before a session to avoid conflicts.
 
 ## Rules for this repo
 

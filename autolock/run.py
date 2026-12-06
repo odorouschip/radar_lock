@@ -1,6 +1,7 @@
 """Entry point: python -m autolock.run
 
-    python -m autolock.run                       # live radar, dry-run
+    python -m autolock.run                       # live radar, dry-run (reuses calibration.toml)
+    python -m autolock.run --calibrate           # calibrate again first (new chair, user or aim)
     python -m autolock.run --lock                # live radar, really locks
     python -m autolock.run --sleep               # live radar, locks and turns the screen off
     python -m autolock.run --lock --room COM5    # also watch the room while locked (ESP32 CSI)
@@ -10,6 +11,9 @@
 Dry-run is the default: on Away it prints WOULD LOCK and logs it. Only --lock
 (lock) or --sleep (lock, then screen off) call the OS. During a live run, press l / r to log that the user
 left / returned (ground truth for the evaluation) and q to quit.
+
+Live runs reuse the saved calibration.toml. They calibrate (about 35 s) only
+with --calibrate, or when no calibration has been saved yet.
 """
 
 from __future__ import annotations
@@ -237,14 +241,29 @@ def build_parser() -> argparse.ArgumentParser:
                         help="watch the room while locked with the ESP32 receiver on this serial port "
                              "(e.g. COM5); warns after unlock if something moved")
     calibration = parser.add_mutually_exclusive_group()
+    calibration.add_argument("--calibrate", action="store_true",
+                             help="live run: calibrate now (about 35 s) and save it, even if a saved "
+                                  "calibration exists")
     calibration.add_argument("--calibration", type=Path, metavar="FILE",
-                             help="use thresholds from a saved calibration (e.g. calibration.toml)")
+                             help="use thresholds from this saved calibration file")
     calibration.add_argument("--no-calibrate", action="store_true",
-                             help="live run: skip the startup calibration, use config.toml thresholds")
+                             help="live run: use the config.toml thresholds, not the saved calibration")
     parser.add_argument("--save-calibration", type=Path, default=DEFAULT_CALIBRATION_PATH, metavar="FILE",
-                        help="where the startup calibration is saved (default: calibration.toml)")
+                        help="the live run's calibration file: reused when it exists, written by "
+                             "--calibrate or the first run (default: calibration.toml)")
     parser.add_argument("-v", "--verbose", action="store_true", help="print features once per second")
     return parser
+
+
+def calibration_time(path: Path) -> str | None:
+    """When a calibration file was made, from its first comment line (None if unknown)."""
+    try:
+        with Path(path).open(encoding="utf-8") as f:
+            first = f.readline()
+    except OSError:
+        return None
+    prefix = "# Radar auto-lock calibration, "
+    return first[len(prefix):].strip().replace("T", " ") if first.startswith(prefix) else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -255,6 +274,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.room and (args.simulate or args.replay) and not args.realtime:
         print("--room watches the real room in real time: with --simulate or --replay, add --realtime.",
               file=sys.stderr)
+        return EXIT_USAGE
+    if args.calibrate and (args.simulate or args.replay):
+        print("--calibrate measures the real seat: it only works on a live run. With --simulate or --replay, "
+              "use --calibration FILE.", file=sys.stderr)
         return EXIT_USAGE
 
     if args.simulate:
@@ -284,14 +307,24 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Radar auto-lock: {title}")
     thresholds_from = "config.toml"
-    if args.calibration:
+    cal_file = args.calibration
+    if cal_file is None and live and not (args.calibrate or args.no_calibrate):
+        if args.save_calibration.exists():
+            cal_file = args.save_calibration  # reuse the last live calibration
+        else:
+            print(f"\nNo saved calibration ({args.save_calibration}): calibrating now.")
+    if cal_file is not None:
         try:
-            cfg = dataclasses.replace(cfg, thresholds=load_calibration(args.calibration))
+            cfg = dataclasses.replace(cfg, thresholds=load_calibration(cal_file))
         except (OSError, ValueError) as exc:
-            print(f"Cannot read calibration {args.calibration}: {exc}", file=sys.stderr)
+            hint = " (run with --calibrate to make a new one)" if live else ""
+            print(f"Cannot read calibration {cal_file}: {exc}{hint}", file=sys.stderr)
             source.close()
             return EXIT_USAGE
-        thresholds_from = str(args.calibration)
+        thresholds_from = str(cal_file)
+        if live:
+            made = calibration_time(cal_file)
+            thresholds_from += (f" (calibrated {made})" if made else "") + "; recalibrate with --calibrate"
     elif live and not args.no_calibrate:
         print("\nCalibration: the seat must be empty first, then you sit down.")
         try:
@@ -303,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
         print(format_calibration(cal, cfg.thresholds))
         saved = save_calibration(args.save_calibration, cal, "live radar, startup of autolock.run")
         cfg = dataclasses.replace(cfg, thresholds=cal.thresholds)
-        thresholds_from = f"startup calibration (saved to {saved}; reuse with --calibration)"
+        thresholds_from = f"new calibration (saved to {saved}; reused by later runs)"
 
     log_path = default_log_path(args.log_dir)
     real_lock = args.lock or args.sleep

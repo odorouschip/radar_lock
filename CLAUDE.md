@@ -94,7 +94,7 @@ These are settled. Don't undo them without asking.
 - **`--sleep`** = lock, then turn the display off (`--lock` only locks; the two are exclusive): after a successful lock, turn the display off (Windows: `PostMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, 2)`; Linux: `xset dpms force off`; macOS: already part of the lock). Never system sleep: the program and the USB radar must keep running to re-arm. A failed screen-off is reported but still counts as locked.
 - Send the lock command **once** per Away transition. Never retry in a loop.
 - **Watchdog:** `LiveRadar` waits at most `watchdog_s` (5 s) for a frame. If none arrives or the radar fails mid-run, `run.py` locks (or prints WOULD LOCK in dry-run) once and exits with code 3.
-- **Live runs calibrate at startup** (5 s countdown, 10 s empty, 10 s countdown, 10 s seated) and save `calibration.toml`. `--calibration FILE` reuses one; `--no-calibrate` uses the `config.toml` thresholds.
+- **Live runs reuse `calibration.toml`** and only calibrate (5 s countdown, 10 s empty, 10 s countdown, 10 s seated, then save `calibration.toml`) with `--calibrate` or when no saved calibration exists. `--calibration FILE` uses another file; `--no-calibrate` uses the `config.toml` thresholds. `--calibrate` is refused with `--simulate` / `--replay`.
 - All thresholds and timers come from `config.toml`. No magic numbers in processing or the state machine.
 - The state machine takes timestamps as input, so it is tested with fake time and runs on recordings faster than real time.
 - `--replay <file>` and `--simulate <scenario>` must work with no radar attached. Replays use the radar settings stored in the recording.
@@ -137,7 +137,7 @@ Work in this order, and get each step working end to end before the next. Update
 
 - numpy and scipy for signal processing, matplotlib for plots. Avoid heavy frameworks.
 - Type hints and short docstrings on public functions.
-- Committed and shared: `recordings/` (about 15 MB per 40 s clip), `logs/` and `calibration.toml` from the Windows PC. Each live run rewrites `calibration.toml`, so pull before running and commit it when it should be shared. Logs from simulator runs and experiments on the Mac are not committed (write them elsewhere with `--log-dir`). Git-ignored: `.venv/`, `.claude/`.
+- Committed and shared: `recordings/` (about 15 MB per 40 s clip), `logs/` and `calibration.toml` from the Windows PC. A live run with `--calibrate` (or with no `calibration.toml`) rewrites it, so pull before running and commit it when it should be shared. Logs from simulator runs and experiments on the Mac are not committed (write them elsewhere with `--log-dir`). Git-ignored: `.venv/`, `.claude/`.
 - Scripts in `scripts/` are run as `python scripts/<name>.py` and add the repo root to `sys.path` themselves. Tests load them with `importlib` (register the module in `sys.modules` if it uses dataclasses).
 - Charts follow one style (see `scripts/plot_recording.py`): stacked panels on one time axis, never two y-scales; one series color; thresholds and marks labelled directly in gray.
 - Keep README.md in sync with the code (commands, parameters, limitations), and the Windows guide in sync with what the partner has to run.
@@ -155,7 +155,8 @@ pip install "radar_files\Tools\Radar-Development-Kit\3.6.5\assets\software\radar
 python -m pytest                                  # manual Windows test run
 python scripts\check_radar.py                     # radar connected and aimed?
 python scripts\record.py walkaway --seconds 40    # record a clip (l / r / q keys)
-python -m autolock.run                            # live, dry-run (calibrates first)
+python -m autolock.run                            # live, dry-run (reuses calibration.toml)
+python -m autolock.run --calibrate                # live, calibrate again first
 python -m autolock.run --lock                     # live, really locks
 python -m autolock.run --sleep                    # live, locks and turns the screen off
 ```

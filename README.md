@@ -107,7 +107,8 @@ python -m pytest
 ## Usage
 
 ```bash
-python -m autolock.run                      # live radar, dry-run
+python -m autolock.run                      # live radar, dry-run (reuses calibration.toml)
+python -m autolock.run --calibrate          # calibrate again first (new chair, user or radar position)
 python -m autolock.run --lock               # live radar, really locks the computer
 python -m autolock.run --sleep              # live radar, locks and turns the screen off
 python -m autolock.run --lock --room COM5   # also watch the room while locked (ESP32 boards)
@@ -138,14 +139,14 @@ Simulated scenarios (`--simulate`): `empty`, `seated`, `walkaway`, `slow_leave`,
   t=  25.10 s  WOULD LOCK (dry run; pass --lock to really lock)
 ```
 
-On startup the program calibrates itself in about 35 s. Nothing needs to be pressed; follow the prompts:
+The first live run calibrates itself in about 35 s and saves the result to `calibration.toml`. Later runs reuse that file and start straight away; add `--calibrate` to calibrate again (a different user or chair, or the radar was moved). Nothing needs to be pressed; follow the prompts:
 
 1. **0–5 s:** leave the seat and move at least 2 m away.
 2. **5–15 s:** the empty seat is measured. Stay away; nobody else should be near the desk.
 3. **15–25 s:** come back, sit down normally and settle in.
 4. **25–35 s:** you are measured sitting normally. Then the normal run starts with you seated.
 
-The thresholds are set from what the radar measured: micro-motion about two-thirds of the way from empty to seated, a noise floor just above the empty seat, a burst level above typical movement while sitting (so a stand-up always counts), and breathing halfway between empty and seated when both were measured. If seated and empty can't be told apart, calibration stops and asks you to check the aim. The result is saved to `calibration.toml`. Use `--calibration calibration.toml` to reuse it, or `--no-calibrate` to use the `config.toml` thresholds. To calibrate from recordings instead, run `python -m autolock.calibrate --empty <empty_seat.npz> --seated <seated_still.npz>`.
+The thresholds are set from what the radar measured: micro-motion about two-thirds of the way from empty to seated, a noise floor just above the empty seat, a burst level above typical movement while sitting (so a stand-up always counts), and breathing halfway between empty and seated when both were measured. If seated and empty can't be told apart, calibration stops and asks you to check the aim. The result is saved to `calibration.toml` and reused by every later live run until `--calibrate` replaces it. Use `--calibration FILE` to run with another saved calibration, or `--no-calibrate` to use the `config.toml` thresholds. To calibrate from recordings instead, run `python -m autolock.calibrate --empty <empty_seat.npz> --seated <seated_still.npz>`.
 
 After that it runs continuously and locks the screen when you walk away. Every frame's timestamp, features and state are logged to a CSV file for later analysis.
 

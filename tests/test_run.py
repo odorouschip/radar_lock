@@ -227,12 +227,42 @@ def test_live_main_calibrates_at_startup(tmp_path, monkeypatch, capsys):
     code = run_mod.main(["--log-dir", str(tmp_path), "--save-calibration", str(cal_path)])
     out = capsys.readouterr().out
     assert code == run_mod.EXIT_RADAR  # the fake radar dies at the end
-    assert "Measuring the empty seat" in out and "startup calibration" in out
+    assert "Measuring the empty seat" in out and "No saved calibration" in out and "new calibration" in out
     assert cal_path.exists()
     (log,) = tmp_path.glob("*.csv")
     rows = list(csv.DictReader(log.open(newline="", encoding="utf-8")))
     assert rows[1]["event"].startswith("thresholds:")
     assert not any("->Away" in r["event"] for r in rows)  # seated after calibration: no walk-away lock
+
+
+def _write_cal(path, micro_db=-60.0):
+    path.write_text("# Radar auto-lock calibration, 2026-12-05T19:27:30\n[thresholds]\nmacro_db = -41.0\n"
+                    f"micro_db = {micro_db}\nmicro_floor_db = -86.0\nbreathing_db = -21.0\n", encoding="utf-8")
+
+
+def test_live_main_reuses_saved_calibration(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_mod, "LiveRadar", FakeLiveRadar)
+    cal_path = tmp_path / "calibration.toml"
+    _write_cal(cal_path)
+    assert run_mod.main(["--log-dir", str(tmp_path), "--save-calibration", str(cal_path)]) == run_mod.EXIT_RADAR
+    out = capsys.readouterr().out
+    assert "Measuring the empty seat" not in out
+    assert f"Thresholds: {cal_path} (calibrated 2026-12-05 19:27:30); recalibrate with --calibrate" in out
+
+
+def test_live_main_calibrate_flag_redoes_it(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(run_mod, "LiveRadar", ArrivingLiveRadar)
+    cal_path = tmp_path / "calibration.toml"
+    _write_cal(cal_path, micro_db=-99.0)
+    code = run_mod.main(["--log-dir", str(tmp_path), "--save-calibration", str(cal_path), "--calibrate"])
+    assert code == run_mod.EXIT_RADAR
+    assert "Measuring the empty seat" in capsys.readouterr().out
+    assert "startup of autolock.run" in cal_path.read_text(encoding="utf-8")  # overwritten
+
+
+def test_calibrate_flag_needs_live_radar(capsys):
+    assert run_mod.main(["--simulate", "walkaway", "--calibrate"]) == run_mod.EXIT_USAGE
+    assert "only works on a live run" in capsys.readouterr().err
 
 
 def test_saved_calibration_is_reused(tmp_path, capsys):
