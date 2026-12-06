@@ -179,3 +179,16 @@ def test_open_failure_explains():
     with pytest.raises(RoomError, match="Device Manager"):
         SerialCsiReader("COM9", 921600, serial_factory=refuse).start()
 
+
+
+def test_room_recording_round_trip(tmp_path):
+    from autolock.room import load_room_recording, save_room_recording
+
+    pkts = [p for p in simulate_csi(2.0, [], seed=5, t0=100.0)]
+    pkts[3] = pkts[3].__class__(pkts[3].t, pkts[3].wall, pkts[3].seq, pkts[3].rssi, pkts[3].csi[:32])  # short one
+    path = save_room_recording(tmp_path / "r.npz", pkts, {"label": "quiet"}, [(100.5, "moving")])
+    rec = load_room_recording(path)
+    assert len(rec.packets) == 200 and rec.packets[0].t == 0.0
+    assert rec.events == [(pytest.approx(0.5), "moving")] and rec.info == {"label": "quiet"}
+    assert len(rec.packets[3].csi) == 32
+    np.testing.assert_array_equal(rec.packets[7].csi, pkts[7].csi)

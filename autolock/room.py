@@ -27,18 +27,21 @@ and the tests run without the boards.
 from __future__ import annotations
 
 import csv
+import json
 import queue
 import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime
 from io import StringIO
-from typing import Callable, Iterator
+from pathlib import Path
+from typing import Any, Callable, Iterator
 
 import numpy as np
 
 from autolock.config import RoomConfig
 
+ROOM_RECORDING_VERSION = 1
 CSI_FIELDS_ESP32 = 25  # classic ESP32 line (ESP-WROOM-32U)
 CSI_FIELDS_C5C6 = 15  # ESP32-C5/C6 line, accepted too
 _NULL_AMPLITUDE = 0.5  # subcarriers with a mean amplitude below this are unused (always 0)
@@ -325,3 +328,52 @@ def simulate_csi(duration_s: float, moving: list[tuple[float, float]], rate_hz: 
         h[null] = 0
         h = np.round(h.real) + 1j * np.round(h.imag)
         yield CsiPacket(t0 + t, t0 + t, i, -40, h.astype(np.complex64))
+
+
+# ------------------------------------------------------------- recordings
+
+
+@dataclass(frozen=True)
+class RoomRecording:
+    packets: list[CsiPacket]  # t relative to the first packet
+    info: dict[str, Any]
+    events: list[tuple[float, str]]  # key marks, e.g. (12.0, "moving"), same clock as packet t
+
+
+def save_room_recording(path: Path, packets: list[CsiPacket], info: dict[str, Any] | None = None,
+                        events: list[tuple[float, str]] | None = None) -> Path:
+    """Save CSI packets (and key marks, in the packets' clock) to a compressed .npz."""
+    if not packets:
+        raise ValueError("no packets to save")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    t0 = packets[0].t
+    lengths = np.array([len(p.csi) for p in packets], dtype=np.int32)
+    csi = np.zeros((len(packets), int(lengths.max())), dtype=np.complex64)
+    for i, p in enumerate(packets):
+        csi[i, :len(p.csi)] = p.csi
+    events = events or []
+    np.savez_compressed(
+        path,
+        version=np.int32(ROOM_RECORDING_VERSION),
+        t=np.array([p.t - t0 for p in packets]),
+        wall=np.array([p.wall for p in packets]),
+        seq=np.array([p.seq for p in packets], dtype=np.int64),
+        rssi=np.array([p.rssi for p in packets], dtype=np.int32),
+        lengths=lengths,
+        csi=csi,
+        info=np.array(json.dumps(info or {})),
+        events_t=np.array([t - t0 for t, _ in events], dtype=np.float64),
+        events_kind=np.array([k for _, k in events], dtype="U16"),
+    )
+    return path
+
+
+def load_room_recording(path: Path) -> RoomRecording:
+    with np.load(Path(path), allow_pickle=False) as z:
+        if int(z["version"]) != ROOM_RECORDING_VERSION:
+            raise ValueError(f"{path}: room recording version {int(z['version'])}, expected {ROOM_RECORDING_VERSION}")
+        packets = [CsiPacket(float(t), float(w), int(q), int(r), c[:n].copy())
+                   for t, w, q, r, n, c in zip(z["t"], z["wall"], z["seq"], z["rssi"], z["lengths"], z["csi"])]
+        return RoomRecording(packets, json.loads(str(z["info"])),
+                             [(float(t), str(k)) for t, k in zip(z["events_t"], z["events_kind"])])
