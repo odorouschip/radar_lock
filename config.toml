@@ -68,9 +68,3 @@ micro_fraction = 0.65             # micro_db sits this far from the empty level 
 macro_percentile = 90.0           # "typical" seated macro-motion, ignoring rare big fidgets
 macro_margin_db = 15.0            # macro_db = typical seated (or empty 99th pct) macro-motion + this
 min_separation_db = 12.0          # seated vs empty micro-motion must differ by this, or calibration fails
-
-[lock]
-# After locking, also turn the display off (black screen). This is not sleep:
-# the computer keeps running so the radar can re-arm. Mouse/keyboard input turns
-# the display back on, showing the lock screen. (macOS: locking already does this.)
-screen_off = true

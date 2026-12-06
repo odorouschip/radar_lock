@@ -81,7 +81,7 @@ These are settled. Don't undo them without asking.
 
 - **Real locking is opt-in.** `python -m autolock.run` is a dry run (prints and logs WOULD LOCK). Only `--lock` calls the OS. Never run `--lock` on the Mac: it would lock it.
 - **Windows lock:** `ctypes.windll.user32.LockWorkStation()`, checking its return value; `rundll32.exe user32.dll,LockWorkStation` only as a fallback. Linux: `loginctl lock-session`. macOS: `pmset displaysleepnow`.
-- **Screen off** (`[lock] screen_off`, default on): after a successful lock, turn the display off (Windows: `PostMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, 2)`; Linux: `xset dpms force off`; macOS: already part of the lock). Never system sleep: the program and the USB radar must keep running to re-arm. A failed screen-off is reported but still counts as locked.
+- **`--sleep`** = lock, then turn the display off (`--lock` only locks; the two are exclusive): after a successful lock, turn the display off (Windows: `PostMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, 2)`; Linux: `xset dpms force off`; macOS: already part of the lock). Never system sleep: the program and the USB radar must keep running to re-arm. A failed screen-off is reported but still counts as locked.
 - Send the lock command **once** per Away transition. Never retry in a loop.
 - **Watchdog:** `LiveRadar` waits at most `watchdog_s` (5 s) for a frame. If none arrives or the radar fails mid-run, `run.py` locks (or prints WOULD LOCK in dry-run) once and exits with code 3.
 - **Live runs calibrate at startup** (5 s countdown, 10 s empty, 10 s countdown, 10 s seated) and save `calibration.toml`. `--calibration FILE` reuses one; `--no-calibrate` uses the `config.toml` thresholds.
@@ -146,6 +146,7 @@ python scripts\check_radar.py                     # radar connected and aimed?
 python scripts\record.py walkaway --seconds 40    # record a clip (l / r / q keys)
 python -m autolock.run                            # live, dry-run (calibrates first)
 python -m autolock.run --lock                     # live, really locks
+python -m autolock.run --sleep                    # live, locks and turns the screen off
 ```
 
 If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.

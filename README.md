@@ -104,6 +104,7 @@ python -m pytest
 ```bash
 python -m autolock.run                      # live radar, dry-run
 python -m autolock.run --lock               # live radar, really locks the computer
+python -m autolock.run --sleep              # live radar, locks and turns the screen off
 python -m autolock.run --replay FILE.npz    # a recording made by scripts/record.py
 python -m autolock.run --simulate walkaway  # synthetic radar data, no hardware needed
 
@@ -146,7 +147,7 @@ After that it runs continuously and locks the screen when you walk away. Every f
 | Linux (systemd) | `loginctl lock-session` | `xset dpms force off` (X11) |
 | macOS | `pmset displaysleepnow` (requires "require password immediately" to be on) | already part of the lock |
 
-With `screen_off = true` in the `[lock]` section of `config.toml` (the default), the display is turned off right after locking, so the screen goes black. This is not sleep: the computer keeps running, so the radar keeps watching and can re-arm when the user returns. Moving the mouse or pressing a key turns the display back on at the lock screen. If turning the display off fails, the lock still counts.
+`--lock` only locks. `--sleep` locks and then turns the display off, so the screen goes black. This is display sleep, not system sleep: the computer keeps running, so the radar keeps watching and can re-arm when the user returns. Moving the mouse or pressing a key turns the display back on at the lock screen. If turning the display off fails, the lock still counts.
 
 ### Tunable parameters
 

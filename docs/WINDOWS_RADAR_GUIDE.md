@@ -86,10 +86,18 @@ python -m autolock.run --simulate walkaway --lock --realtime
 
 `--realtime` plays the simulation at normal speed, so nothing happens for about 20 s. Then the simulated user leaves, and at about 25 s:
 
-- The PC locks **once** and the screen goes black (the display is turned off; the PC keeps running). Move the mouse or press a key to bring up the lock screen, then unlock with your normal password or PIN. The program never unlocks anything itself.
-- Back in PowerShell, the line after `Checking -> Away` ends in `locked, screen off`, and the summary says `1 lock(s)`. If it says `screen off failed`, the lock still worked; send the output. To lock without turning the screen off, set `screen_off = false` under `[lock]` in `config.toml`.
+- The screen locks **once**. Unlock it with your normal password or PIN. The program never unlocks anything itself.
+- Back in PowerShell, the line after `Checking -> Away` ends in `locked`, and the summary says `1 lock(s)`.
 
 If the screen didn't lock, or PowerShell shows `LOCK FAILED`, send the full output.
+
+To test the "lock and black screen" mode, run the same thing with `--sleep` instead of `--lock`:
+
+```powershell
+python -m autolock.run --simulate walkaway --sleep --realtime
+```
+
+At about 25 s the PC locks and the screen goes black (the display is turned off; the PC keeps running). Move the mouse or press a key to bring up the lock screen. In PowerShell the line ends in `locked, screen off`. If it says `screen off failed`, the lock still worked; send the output.
 
 ## 2. Check the radar
 

@@ -96,7 +96,7 @@ def test_log_has_every_frame_and_the_lock():
 def test_main_simulate_prints_would_lock(tmp_path, capsys):
     assert run_mod.main(["--simulate", "walkaway", "--log-dir", str(tmp_path)]) == 0
     out = capsys.readouterr().out
-    assert "WOULD LOCK and turn the screen off" in out and "dry run" in out
+    assert "WOULD LOCK (dry run" in out and "screen off" not in out
     assert len(list(tmp_path.glob("*.csv"))) == 1
 
 
@@ -252,3 +252,22 @@ def test_bad_calibration_file(tmp_path, capsys):
     bad.write_text("[thresholds]\nmacro_db = 1\n", encoding="utf-8")
     assert run_mod.main(["--simulate", "walkaway", "--calibration", str(bad)]) == run_mod.EXIT_USAGE
     assert "missing keys" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flag, screen_off", [("--lock", False), ("--sleep", True)])
+def test_lock_and_sleep_modes(tmp_path, monkeypatch, capsys, flag, screen_off):
+    calls = []
+
+    def fake_lock_screen(dry_run=True, screen_off=False):
+        calls.append((dry_run, screen_off))
+        return lock.LockResult(True, "fake", "locked" + (", screen off" if screen_off else ""))
+
+    monkeypatch.setattr(run_mod, "lock_screen", fake_lock_screen)
+    assert run_mod.main(["--simulate", "walkaway", flag, "--log-dir", str(tmp_path)]) == 0
+    assert calls == [(False, screen_off)]  # real lock, once; screen off only with --sleep
+    assert ("SCREEN OFF (--sleep)" in capsys.readouterr().out) == screen_off
+
+
+def test_lock_and_sleep_are_exclusive(capsys):
+    with pytest.raises(SystemExit):
+        run_mod.main(["--simulate", "walkaway", "--lock", "--sleep"])

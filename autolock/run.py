@@ -2,11 +2,12 @@
 
     python -m autolock.run                       # live radar, dry-run
     python -m autolock.run --lock                # live radar, really locks
+    python -m autolock.run --sleep               # live radar, locks and turns the screen off
     python -m autolock.run --replay recordings/walkaway_20261203-120000.npz
     python -m autolock.run --simulate walkaway   # synthetic data, no hardware
 
 Dry-run is the default: on Away it prints WOULD LOCK and logs it. Only --lock
-calls the OS lock command. During a live run, press l / r to log that the user
+(lock) or --sleep (lock, then screen off) call the OS. During a live run, press l / r to log that the user
 left / returned (ground truth for the evaluation) and q to quit.
 """
 
@@ -52,6 +53,7 @@ class RunSummary:
 def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = True,
         ground_truth_events: list[tuple[float, str]] | None = None, realtime: bool = False,
         fail_safe: bool = False, keys: KeyReader | None = None, verbose: bool = False,
+        screen_off: bool = False,
         out: Callable[[str], None] = print) -> RunSummary:
     """Run the full pipeline over a frame source until it ends, q, or Ctrl+C.
 
@@ -109,7 +111,7 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
                 out(f"  t={t:7.2f} s  {transition.old.value} -> {transition.new.value}  ({transition.reason})")
                 if transition.lock:
                     summary.lock_times.append(frame.timestamp)
-                    event += ";" + _lock(dry_run, cfg.lock.screen_off, t, out)
+                    event += ";" + _lock(dry_run, screen_off, t, out)
             logger.log_frame(features, evidence, burst, machine.state.value, event)
 
             if verbose and t >= next_status:
@@ -128,7 +130,7 @@ def run(source: FrameSource, cfg: Config, logger: CsvLogger, *, dry_run: bool = 
         t_fail = last_ts + (time.monotonic() - last_wall)
         rel = t_fail - (t0 or t_fail)
         out(f"  t={rel:7.2f} s  WATCHDOG: {exc}. Locking as a fail-safe.")
-        logger.log_event(t_fail, state(), f"watchdog:{exc};" + _lock(dry_run, cfg.lock.screen_off, rel, out))
+        logger.log_event(t_fail, state(), f"watchdog:{exc};" + _lock(dry_run, screen_off, rel, out))
     finally:
         source.close()
     return summary
@@ -150,8 +152,12 @@ def build_parser() -> argparse.ArgumentParser:
                         help=f"run on synthetic data: {', '.join(sorted(SCENARIOS))}")
     source.add_argument("--replay", type=Path, metavar="FILE",
                         help="run on a recording made by scripts/record.py")
-    parser.add_argument("--lock", action="store_true",
-                        help="really lock the computer (default: dry-run, prints WOULD LOCK)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--lock", action="store_true",
+                      help="really lock the computer (default: dry-run, prints WOULD LOCK)")
+    mode.add_argument("--sleep", action="store_true",
+                      help="really lock, then turn the screen off (display sleep: the PC keeps "
+                           "running, so the radar can re-arm; mouse or keys wake the screen)")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH, help="config file")
     parser.add_argument("--log-dir", type=Path, default=DEFAULT_LOG_DIR, help="where CSV logs go")
     parser.add_argument("--realtime", action="store_true",
@@ -224,8 +230,13 @@ def main(argv: list[str] | None = None) -> int:
         thresholds_from = f"startup calibration (saved to {saved}; reuse with --calibration)"
 
     log_path = default_log_path(args.log_dir)
-    print("Mode: REAL LOCK (--lock)" if args.lock
-          else "Mode: dry run (prints WOULD LOCK; pass --lock to really lock)")
+    real_lock = args.lock or args.sleep
+    if args.sleep:
+        print("Mode: REAL LOCK + SCREEN OFF (--sleep)")
+    elif args.lock:
+        print("Mode: REAL LOCK (--lock)")
+    else:
+        print("Mode: dry run (prints WOULD LOCK; pass --lock or --sleep to really lock)")
     if live:
         print(f"Watchdog: locks if no radar frame arrives for {cfg.timing.watchdog_s:.0f} s.")
         print(KEYS_HELP + "   (Ctrl+C also stops)")
@@ -238,11 +249,11 @@ def main(argv: list[str] | None = None) -> int:
             f"{k}={v}" for k, v in dataclasses.asdict(cfg.thresholds).items()))
         if live:
             with KeyReader() as keys:
-                summary = run(source, cfg, logger, dry_run=not args.lock, fail_safe=True, keys=keys,
-                              verbose=args.verbose)
+                summary = run(source, cfg, logger, dry_run=not real_lock, fail_safe=True, keys=keys,
+                              verbose=args.verbose, screen_off=args.sleep)
         else:
-            summary = run(source, cfg, logger, dry_run=not args.lock, ground_truth_events=truth,
-                          realtime=args.realtime, verbose=args.verbose)
+            summary = run(source, cfg, logger, dry_run=not real_lock, ground_truth_events=truth,
+                          realtime=args.realtime, verbose=args.verbose, screen_off=args.sleep)
 
     _print_summary(summary)
     if summary.radar_error:
