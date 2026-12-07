@@ -75,7 +75,7 @@ def _import_sdk() -> SimpleNamespace:
     except ImportError as exc:
         raise RadarError(
             "The Infineon Radar SDK (ifxradarsdk) is not installed in this environment. "
-            "Install its .whl from the Radar Development Kit: see docs/WINDOWS_RADAR_GUIDE.md."
+            "Install its .whl from the Radar Development Kit: see Installation in README.md."
         ) from exc
     return SimpleNamespace(
         DeviceFmcw=DeviceFmcw, FmcwSimpleSequenceConfig=FmcwSimpleSequenceConfig,
