@@ -183,18 +183,28 @@ Targets:
 - **False locks**: at most 1 per hour while the user is seated.
 - **Passers-by**: no locks caused by, and no delayed locks from, people walking 1 m or more away.
 
-Tests were run with at least three different people. Ground truth came from an observer pressing a key at the moment the user left or returned (`l` / `r` during a live run, logged in the CSV). The results below come from `python scripts/analyze_log.py <logs>`, which reports median and maximum lock latency, missed departures, false locks per seated hour and re-arms, and marks each target PASS or FAIL.
+The full evaluation planned for these targets (at least three people, with the trial counts below) has not been run yet. What has been run is a first round with one person, on 4 and 5 December 2026, at one desk with the radar beside the laptop:
 
-| Test | What happens | Trials | Target | Result |
-| --- | --- | --- | --- | --- |
-| Normal walk-away | User stands up and walks off | 20 | Median ≤ 5 s, max ≤ 15 s | TBD |
-| Slow leave | User slides out slowly, no sharp stand-up | 10 | 0 missed, max ≤ 15 s | TBD |
-| Still user | Reading or watching a video | 5 × 10 min | ≤ 1 false lock/hour | TBD |
-| Active user | Typing, phone, leaning back, stretching | 5 × 10 min | ≤ 1 false lock/hour | TBD |
-| Walk-by, seat occupied | Someone passes at 1, 1.5 and 2 m | 20 passes | 0 locks | TBD |
-| Walk-by, seat empty | Someone passes just after the user leaves | 20 passes | 0 locks delayed past 15 s | TBD |
-| Empty chair | Seat empty 30 min, fan and monitor on | 30 min | Never counted as present | TBD |
-| Return and re-arm | User leaves, system locks, user returns | 10 | 10 of 10 back to Present | TBD |
+- **11 recorded clips** (`recordings/`) on two chairs: one without wheels and a spinning, wheeled office chair. While recording, an observer pressed `l` when the user left and `r` when they came back. The clips were replayed through the program with the calibration from the first live run (16:58 on 4 December; seated and empty seat 46 dB apart) and scored with `python scripts/analyze_log.py`.
+- **Live runs** on the Windows PC (`logs/`), including 3.5 minutes of normal sitting and work right after that calibration, real locks with `--lock` and `--sleep`, and a first run with the room sensor.
+
+Most tests have one trial, so the results show that each behaviour works, not that the targets are met.
+
+| Test | What happens | Planned trials | Target | Run so far | Result |
+| --- | --- | --- | --- | --- | --- |
+| Normal walk-away | User stands up and walks off | 20 | Median ≤ 5 s, max ≤ 15 s | 5 clips: out a closed door, out an open door, to the side, while someone walks by, leave and come back | Locked 3.9–4.8 s after leaving, median 4.6 s |
+| Slow leave | User slides out slowly, no sharp stand-up | 10 | 0 missed, max ≤ 15 s | 1 clip | Locked after 6.1 s. The radar still saw a stand-up, so the slow path (up to about 11 s) has not been exercised on real data |
+| Still user | Reading or watching a video | 5 × 10 min | ≤ 1 false lock/hour | 1 clip (1 min) | No lock |
+| Active user | Typing, phone, leaning back, stretching | 5 × 10 min | ≤ 1 false lock/hour | 1 clip (1 min), 3.5 min live | No lock. Leaning in closer than 0.3 m left the seat zone for 1.4 s, without a lock |
+| Sitting far back | User sits about 0.9 m from the radar | – | No lock | 1 clip | **Failed**: locked while the user was seated (outside the 0.3–0.8 m zone). The same exit, re-recorded at a normal distance, passed |
+| Walk-by, seat occupied | Someone passes behind the seated user | 20 passes | 0 locks | 1 clip | No lock |
+| Walk-by, seat empty | Someone passes just after the user leaves | 20 passes | 0 locks delayed past 15 s | 1 clip | Not delayed: locked 4.4 s after the user left |
+| Empty chair | Seat empty, nobody near the desk | 30 min | Never counted as present | 2 clips (30 s each, both chairs) | Never counted as present |
+| Return and re-arm | User leaves, system locks, user returns | 10 | 10 of 10 back to Present | 1 clip | Re-armed 2.7 s after the user sat back down |
+
+The live runs were not marked with `l` / `r`, so they cannot be scored automatically. In later live runs, we noticed that a big stretch sometimes locked the computer while the user was still seated, because it moved them out of the seat zone for long enough. How often this happens has not been measured.
+
+The room sensor has been tested on simulated Wi-Fi data and in one live run on the Windows PC with both boards streaming CSI. That run found a bug that stopped the sensor after a damaged serial line, which is now fixed. Its movement threshold has not been tuned on real recordings yet.
 
 ## Known limitations
 
@@ -204,3 +214,10 @@ Tests were run with at least three different people. Ground truth came from an o
 - The chair is assumed to be still once the user has left. A chair that keeps rocking shows up as seat-zone micro-motion, which counts as presence, so the lock waits until the rocking stops. A spinning, wheeled office chair was tested and did not delay the lock.
 - Thresholds are calibrated per user and chair at startup, and the seat zone may need re-tuning for a different desk layout.
 - The room sensor's movement threshold (`[room] motion_db`) is set on simulated data until it is tuned on real recordings, and Wi-Fi sensing can also react to movement just outside the room (for example in a hallway next to a board). The warning only appears after unlocking on Windows; elsewhere it is shown when the user is back.
+
+## Future work
+
+- **Angle gate:** use the radar's three receive antennas to measure the direction of a reflection, so a person standing right behind the chair is no longer taken for the user.
+- **Bluetooth tag:** the user's phone or a small Bluetooth Low Energy beacon, read by an ESP32 board, would show when the user has left the room. The radar would still decide when to lock; the tag would tell the room watch when the owner is really gone.
+- **Room sensor tuning:** record a quiet room, someone walking, someone at the desk and someone outside the door, and set `[room] motion_db` from those recordings (`scripts/record_room.py`, `scripts/plot_room.py`).
+- **Full evaluation:** run the tests above with at least three people and the planned number of trials.
