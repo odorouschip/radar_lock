@@ -70,13 +70,11 @@ Radar requirements:
 
 ## Installation
 
-Requires Python 3.11 or newer. Use a virtual environment so nothing is installed system-wide.
+Requires Python 3.11 or newer. From the project folder, create a virtual environment so nothing is installed system-wide.
 
 macOS / Linux:
 
 ```bash
-git clone https://github.com/odorouschip/radar_lock.git
-cd radar_lock
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -85,8 +83,6 @@ pip install -r requirements.txt
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/odorouschip/radar_lock.git
-cd radar_lock
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -96,7 +92,7 @@ If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope Curren
 
 The radar is read with the Python wrapper of Infineon's Radar SDK (`ifxradarsdk`, tested with SDK 3.6.4 from RDK 3.6.5). It is not on PyPI: install the `.whl` for your OS from `radar_files/Tools/Radar-Development-Kit/3.6.5/assets/software/radar_sdk/radar_sdk/python_wheels/` in this repo (`...-win_amd64.whl` on Windows, `...-macosx_10_14_universal2.whl` on macOS), with `pip install <path to .whl>`. Only `autolock/radar.py` uses it; everything else, including the tests, runs without it.
 
-Step-by-step Windows setup, radar check and recording instructions: [docs/WINDOWS_RADAR_GUIDE.md](docs/WINDOWS_RADAR_GUIDE.md).
+With the radar plugged in, `python scripts/check_radar.py` checks that it is found and aimed at the seat before the first live run.
 
 Run the tests (no radar needed):
 
