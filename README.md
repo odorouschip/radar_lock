@@ -2,6 +2,10 @@
 
 Automatically locks a laptop within seconds of its user walking away, using a desk-mounted radar to tell an occupied seat from an empty one.
 
+![The setup: radar beside the laptop facing the chair, two ESP32 boards on the floor for the room monitor](docs/setup.jpg)
+
+New here? The [user guide](docs/USER_GUIDE.md) explains how it works and how to set it up and use it.
+
 Unattended, unlocked laptops in libraries and offices let anyone nearby read or copy sensitive information. OS inactivity timeouts take minutes to kick in, and a simple motion sensor can't tell a user sitting perfectly still from an empty chair. Radar can: a seated person always produces small motion (breathing, posture shifts) that shows up in the radar phase signal.
 
 ## How it works
@@ -96,7 +100,7 @@ If PowerShell blocks the activate script, run `Set-ExecutionPolicy -Scope Curren
 
 The radar is read with the Python wrapper of Infineon's Radar SDK (`ifxradarsdk`, tested with SDK 3.6.4 from RDK 3.6.5). It is not on PyPI: install the `.whl` for your OS from `radar_files/Tools/Radar-Development-Kit/3.6.5/assets/software/radar_sdk/radar_sdk/python_wheels/` in this repo (`...-win_amd64.whl` on Windows, `...-macosx_10_14_universal2.whl` on macOS), with `pip install <path to .whl>`. Only `autolock/radar.py` uses it; everything else, including the tests, runs without it.
 
-Step-by-step Windows setup, radar check and recording instructions: [docs/WINDOWS_RADAR_GUIDE.md](docs/WINDOWS_RADAR_GUIDE.md).
+How to place the radar, calibrate, run it day to day and fix common problems: [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 
 Run the tests (no radar needed):
 
