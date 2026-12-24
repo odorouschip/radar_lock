@@ -2,7 +2,9 @@
 
 This guide explains how the radar auto-lock decides that you have left, how to set it up and run it, and what to do when it locks too early or too late. For the full technical description (signal processing, parameters, test results), see the [README](../README.md).
 
-![The setup: radar beside the laptop facing the chair, two ESP32 boards on the floor for the room monitor](setup.jpg)
+<p align="center">
+  <img src="setup.jpg" width="520" alt="The setup: radar beside the laptop facing the chair, two ESP32 boards on the floor for the room monitor">
+</p>
 
 ## What it does
 

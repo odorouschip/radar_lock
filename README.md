@@ -2,11 +2,13 @@
 
 Automatically locks a laptop within seconds of its user walking away, using a desk-mounted radar to tell an occupied seat from an empty one.
 
-![The setup: radar beside the laptop facing the chair, two ESP32 boards on the floor for the room monitor](docs/setup.jpg)
+<p align="center">
+  <img src="docs/setup.jpg" width="520" alt="The setup: radar beside the laptop facing the chair, two ESP32 boards on the floor for the room monitor">
+</p>
 
-New here? The [user guide](docs/USER_GUIDE.md) explains how it works and how to set it up and use it.
+The [user guide](docs/USER_GUIDE.md) explains how the system works, how to set it up and calibrate it, how to use it day to day, and what to do when it misbehaves.
 
-Unattended, unlocked laptops in libraries and offices let anyone nearby read or copy sensitive information. OS inactivity timeouts take minutes to kick in, and a simple motion sensor can't tell a user sitting perfectly still from an empty chair. Radar can: a seated person always produces small motion (breathing, posture shifts) that shows up in the radar phase signal.
+Unattended, unlocked laptops in libraries and offices let anyone nearby read or copy sensitive information. OS inactivity timeouts take minutes to kick in, and a simple motion sensor can't tell a user sitting perfectly still from an empty chair. However, a radar can because a seated person always produces small motion (breathing, posture shifts) that shows up in the radar phase signal.
 
 ## How it works
 
