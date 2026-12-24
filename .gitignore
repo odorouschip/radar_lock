@@ -1,6 +1,3 @@
-# Local Claude Code settings (CLAUDE.md itself is shared)
-.claude/
-
 # Python
 __pycache__/
 *.py[cod]
